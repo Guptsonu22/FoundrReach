@@ -4,9 +4,13 @@ import {
   createCustomStartupAndFounder,
   deleteCustomStartupAndFounder,
   getDirectoryData,
+  updateCustomStartupAndFounder,
 } from "@/lib/database/repository";
 import { createId, slugify } from "@/lib/utils";
-import { customStartupCreateSchema } from "@/lib/validation/schemas";
+import {
+  customStartupCreateSchema,
+  customStartupUpdateSchema,
+} from "@/lib/validation/schemas";
 import type { FounderRecord, StartupRecord } from "@/types";
 
 export async function GET(req: Request) {
@@ -168,6 +172,43 @@ export async function DELETE(req: Request) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to delete startup" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const unauth = await requireAuthInLiveMode();
+    if (unauth) return unauth;
+
+    const body = await req.json();
+    const parsed = customStartupUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || "Invalid startup update data" },
+        { status: 400 }
+      );
+    }
+
+    const result = await updateCustomStartupAndFounder(parsed.data);
+    if (result.status === "forbidden_seed") {
+      return NextResponse.json(
+        { error: "Starter researched startups are read-only and cannot be modified." },
+        { status: 403 }
+      );
+    }
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Startup not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      startup: result.startup,
+      founder: result.founder,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to update startup" },
       { status: 500 }
     );
   }

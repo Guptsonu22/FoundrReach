@@ -125,6 +125,23 @@ interface FoundrReachContextValue {
     founderProfileUrl?: string;
   }) => Promise<boolean>;
   deleteCustomStartup: (startupId: string) => Promise<boolean>;
+  updateCustomStartup: (payload: {
+    id: string;
+    startupName?: string;
+    officialWebsite?: string;
+    industry?: string;
+    subSector?: string;
+    headquarters?: string;
+    description?: string;
+    stage?: string;
+    technologies?: string[];
+    hiringRelevance?: string;
+    sourceUrl?: string;
+    founderName?: string;
+    founderRole?: string;
+    founderBackground?: string;
+    founderProfileUrl?: string;
+  }) => Promise<boolean>;
   updateSettings: (next: AppSettings) => Promise<boolean>;
   resetDemoWorkspace: () => void;
 }
@@ -436,6 +453,13 @@ export function FoundrReachProvider({
         ];
         setOutreach(nextList);
         persistDemoIfNeeded({ outreach: nextList });
+        if (payload.status === "Saved") {
+          toast({
+            type: "success",
+            title: "Founder bookmarked",
+            description: "Added to your Saved & Outreach list.",
+          });
+        }
         return saved;
       } catch (err) {
         toast({
@@ -859,6 +883,77 @@ export function FoundrReachProvider({
     [drafts, founders, outreach, persistDemoIfNeeded, runMatching, startups, toast]
   );
 
+  const updateCustomStartup = useCallback(
+    async (payload: {
+      id: string;
+      startupName?: string;
+      officialWebsite?: string;
+      industry?: string;
+      subSector?: string;
+      headquarters?: string;
+      description?: string;
+      stage?: string;
+      technologies?: string[];
+      hiringRelevance?: string;
+      sourceUrl?: string;
+      founderName?: string;
+      founderRole?: string;
+      founderBackground?: string;
+      founderProfileUrl?: string;
+    }): Promise<boolean> => {
+      try {
+        const res = await fetch("/api/startups", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to update startup");
+
+        const updatedStartup = data.startup as StartupRecord;
+        const updatedFounder = data.founder as FounderRecord | null;
+
+        const nextStartups = startups.map((s) =>
+          s.id === updatedStartup.id ? updatedStartup : s
+        );
+        const nextFounders = updatedFounder
+          ? founders.map((f) => (f.id === updatedFounder.id ? updatedFounder : f))
+          : founders;
+
+        setStartups(nextStartups);
+        setFounders(nextFounders);
+
+        const currentDemo = readBrowserDemoState();
+        persistDemoIfNeeded({
+          customStartups: (currentDemo?.customStartups ?? []).map((s) =>
+            s.id === updatedStartup.id ? updatedStartup : s
+          ),
+          customFounders: updatedFounder
+            ? (currentDemo?.customFounders ?? []).map((f) =>
+                f.id === updatedFounder.id ? updatedFounder : f
+              )
+            : currentDemo?.customFounders ?? [],
+        });
+
+        toast({
+          type: "success",
+          title: "Custom startup updated",
+          description: `${updatedStartup.name} changes saved.`,
+        });
+        await runMatching();
+        return true;
+      } catch (err) {
+        toast({
+          type: "error",
+          title: "Could not update startup",
+          description: err instanceof Error ? err.message : "Update failed",
+        });
+        return false;
+      }
+    },
+    [founders, persistDemoIfNeeded, runMatching, startups, toast]
+  );
+
   const updateSettings = useCallback(
     async (next: AppSettings): Promise<boolean> => {
       try {
@@ -942,6 +1037,7 @@ export function FoundrReachProvider({
       saveEmailResearch,
       addCustomStartup,
       deleteCustomStartup,
+      updateCustomStartup,
       updateSettings,
       resetDemoWorkspace,
     }),
@@ -970,6 +1066,7 @@ export function FoundrReachProvider({
       sendTestEmail,
       settings,
       startups,
+      updateCustomStartup,
       updateProfile,
       updateSettings,
       upsertOutreach,

@@ -23,12 +23,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import { FounderCard } from "@/features/founders/founder-card";
 import { cn } from "@/lib/utils";
+import type { FounderMatchResult } from "@/types";
 
 export default function FoundersDirectoryPage() {
   const {
     loading,
     error,
     matches,
+    founders,
     outreach,
     upsertOutreach,
     deleteOutreach,
@@ -66,9 +68,40 @@ export default function FoundersDirectoryPage() {
     [outreach]
   );
 
+  const directoryEntries = useMemo<FounderMatchResult[]>(() => {
+    if (matches.length > 0) return matches;
+    const startupMap = new Map(startups.map((s) => [s.id, s]));
+    return founders
+      .map((founder): FounderMatchResult | null => {
+        const startup = startupMap.get(founder.startupId);
+        if (!startup) return null;
+        return {
+          founder,
+          startup,
+          score: {
+            overall: 0,
+            semantic: 0,
+            skills: 0,
+            industryInterest: 0,
+            locationCareer: 0,
+          },
+          explanation: {
+            whyRelevant: startup.description,
+            overlappingSkills: [],
+            overlappingInterests: [],
+            matchedCharacteristics: [],
+            supportingEvidence: [],
+          },
+          engineUsed: "tfidf-cosine-fallback",
+          computedAt: founder.dataLastChecked,
+        };
+      })
+      .filter((item): item is FounderMatchResult => Boolean(item));
+  }, [founders, matches, startups]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return matches.filter(({ founder, startup }) => {
+    return directoryEntries.filter(({ founder, startup }) => {
       if (q) {
         const hay =
           `${founder.fullName} ${founder.role} ${founder.backgroundSummary} ${startup.name} ${startup.industry} ${startup.technologies.join(" ")}`.toLowerCase();
@@ -83,9 +116,9 @@ export default function FoundersDirectoryPage() {
       return true;
     });
   }, [
+    directoryEntries,
     industry,
     location,
-    matches,
     onlyEmailAvailable,
     onlySaved,
     outreachMap,
@@ -146,7 +179,7 @@ export default function FoundersDirectoryPage() {
             Indian Startup Founder Directory
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Search and filter {matches.length} verified founders across{" "}
+            Search and filter {directoryEntries.length} verified founders across{" "}
             {startups.length} researched Indian startups, ranked by your profile match.
           </p>
         </div>
@@ -266,7 +299,7 @@ export default function FoundersDirectoryPage() {
             </button>
           </div>
           <span className="text-slate-500">
-            Showing {filtered.length} of {matches.length} founders
+            Showing {filtered.length} of {directoryEntries.length} founders
           </span>
         </div>
       </div>

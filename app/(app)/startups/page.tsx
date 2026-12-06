@@ -134,6 +134,21 @@ export default function StartupsDiscoveryPage() {
   const handleAddStartup = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    if (!newStartup.startupName.trim() || !newStartup.founderName.trim()) {
+      setFormError("Startup name and founder full name are required.");
+      return;
+    }
+    if (
+      !newStartup.officialWebsite.startsWith("http") ||
+      !newStartup.sourceUrl.startsWith("http")
+    ) {
+      setFormError("Provide valid official website and verification source URLs.");
+      return;
+    }
+    if (newStartup.description.trim().length < 10) {
+      setFormError("Verified description must be at least 10 characters.");
+      return;
+    }
     setSubmitting(true);
     try {
       const technologies = newStartup.technologiesText
@@ -244,7 +259,7 @@ export default function StartupsDiscoveryPage() {
                 Every added startup requires a real official website and source URL to preserve data integrity.
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleAddStartup} className="space-y-3.5">
+            <form onSubmit={handleAddStartup} noValidate className="space-y-3.5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label htmlFor="st-name">Startup Name *</Label>
@@ -406,7 +421,9 @@ export default function StartupsDiscoveryPage() {
               </div>
 
               {formError && (
-                <p className="text-xs text-red-700">{formError}</p>
+                <p role="alert" className="text-xs text-red-700">
+                  {formError}
+                </p>
               )}
 
               <DialogFooter>

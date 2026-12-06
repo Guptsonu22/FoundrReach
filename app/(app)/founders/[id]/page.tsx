@@ -55,16 +55,43 @@ export default function FounderDetailPage() {
     loading,
     error,
     matches,
+    founders,
+    startups,
     outreach,
     upsertOutreach,
     deleteOutreach,
     refreshAll,
   } = useFoundrReach();
 
-  const match = useMemo(
-    () => matches.find((m) => m.founder.id === founderId),
-    [founderId, matches]
-  );
+  const match = useMemo(() => {
+    const ranked = matches.find((m) => m.founder.id === founderId);
+    if (ranked) return ranked;
+    const rawFounder = founders.find((f) => f.id === founderId);
+    const rawStartup = rawFounder
+      ? startups.find((s) => s.id === rawFounder.startupId)
+      : undefined;
+    if (!rawFounder || !rawStartup) return undefined;
+    return {
+      founder: rawFounder,
+      startup: rawStartup,
+      score: {
+        overall: 0,
+        semantic: 0,
+        skills: 0,
+        industryInterest: 0,
+        locationCareer: 0,
+      },
+      explanation: {
+        whyRelevant: rawStartup.description,
+        overlappingSkills: [],
+        overlappingInterests: [],
+        matchedCharacteristics: [],
+        supportingEvidence: [],
+      },
+      engineUsed: "tfidf-cosine-fallback" as const,
+      computedAt: rawFounder.dataLastChecked,
+    };
+  }, [founderId, founders, matches, startups]);
   const outreachRecord = useMemo(
     () => outreach.find((o) => o.founderId === founderId),
     [founderId, outreach]

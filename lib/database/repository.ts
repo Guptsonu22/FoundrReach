@@ -893,3 +893,228 @@ export async function deleteCustomStartupAndFounder(
 
   return "deleted";
 }
+
+export async function updateCustomStartupAndFounder(params: {
+  id: string;
+  startupName?: string;
+  officialWebsite?: string;
+  industry?: string;
+  subSector?: string;
+  headquarters?: string;
+  description?: string;
+  stage?: string;
+  technologies?: string[];
+  hiringRelevance?: string;
+  sourceUrl?: string;
+  founderName?: string;
+  founderRole?: string;
+  founderBackground?: string;
+  founderProfileUrl?: string;
+}): Promise<
+  | { status: "updated"; startup: StartupRecord; founder: FounderRecord | null }
+  | { status: "forbidden_seed" }
+  | { status: "not_found" }
+> {
+  const today = new Date().toISOString().slice(0, 10);
+  const ctx = await resolveContext();
+
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data: existingSt, error: stFetchErr } = await ctx.supabase
+      .from("startups")
+      .select("*")
+      .eq("id", params.id)
+      .maybeSingle();
+
+    if (stFetchErr) throw new Error(stFetchErr.message);
+    if (!existingSt) return { status: "not_found" };
+    if (existingSt.is_sample_seed) return { status: "forbidden_seed" };
+
+    const nextHq = params.headquarters ?? existingSt.headquarters;
+    const nextSite = params.officialWebsite ?? existingSt.official_website;
+    const nextSrcUrls = params.sourceUrl
+      ? Array.from(new Set([params.sourceUrl, nextSite]))
+      : existingSt.source_urls ?? [];
+
+    const { data: updatedSt, error: stUpdErr } = await ctx.supabase
+      .from("startups")
+      .update({
+        name: params.startupName ?? existingSt.name,
+        official_website: nextSite,
+        industry: params.industry ?? existingSt.industry,
+        sub_sector: params.subSector ?? existingSt.sub_sector,
+        headquarters: nextHq,
+        india_hub: nextHq.split(",")[0].trim(),
+        description: params.description ?? existingSt.description,
+        stage: params.stage ?? existingSt.stage,
+        funding_summary: `User-sourced record (${params.stage ?? existingSt.stage}).`,
+        technologies: params.technologies ?? existingSt.technologies,
+        hiring_relevance: params.hiringRelevance ?? existingSt.hiring_relevance,
+        source_urls: nextSrcUrls,
+        data_last_checked: today,
+      })
+      .eq("id", params.id)
+      .eq("created_by", ctx.user.id)
+      .select()
+      .single();
+
+    if (stUpdErr) throw new Error(stUpdErr.message);
+
+    const { data: existingFn } = await ctx.supabase
+      .from("founders")
+      .select("*")
+      .eq("startup_id", params.id)
+      .eq("created_by", ctx.user.id)
+      .limit(1)
+      .maybeSingle();
+
+    let updatedFounder: FounderRecord | null = null;
+    if (existingFn) {
+      const nextFullName = params.founderName ?? existingFn.full_name;
+      const nextProfileUrl =
+        params.founderProfileUrl !== undefined
+          ? params.founderProfileUrl || null
+          : existingFn.public_profile_url ?? null;
+      const { data: fnRow, error: fnErr } = await ctx.supabase
+        .from("founders")
+        .update({
+          full_name: nextFullName,
+          first_name: nextFullName.split(/\s+/)[0] || nextFullName,
+          role: params.founderRole ?? existingFn.role,
+          public_profile_url: nextProfileUrl,
+          profile_availability: nextProfileUrl ? "Public Reference" : "Unavailable",
+          background_summary:
+            params.founderBackground !== undefined
+              ? params.founderBackground.trim()
+              : existingFn.background_summary ?? "",
+          source_urls: params.sourceUrl ? [params.sourceUrl] : existingFn.source_urls ?? [],
+          data_last_checked: today,
+        })
+        .eq("id", existingFn.id)
+        .eq("created_by", ctx.user.id)
+        .select()
+        .single();
+      if (fnErr) throw new Error(fnErr.message);
+      updatedFounder = {
+        id: fnRow.id,
+        startupId: fnRow.startup_id,
+        fullName: fnRow.full_name,
+        firstName: fnRow.first_name,
+        role: fnRow.role,
+        publicProfileUrl: fnRow.public_profile_url ?? null,
+        profileAvailability: fnRow.profile_availability,
+        educationSummary: fnRow.education_summary ?? null,
+        priorCompanies: fnRow.prior_companies ?? [],
+        backgroundSummary: fnRow.background_summary ?? "",
+        domainFocus: fnRow.domain_focus ?? [],
+        publicEmail: fnRow.public_email ?? null,
+        emailAvailability: fnRow.email_availability,
+        emailVerificationStatus: fnRow.email_verification_status,
+        emailDiscoveryMethod: fnRow.email_discovery_method,
+        emailSourceUrl: fnRow.email_source_url ?? null,
+        mxRecordsSummary: fnRow.mx_records_summary ?? null,
+        sourceUrls: fnRow.source_urls ?? [],
+        dataLastChecked: fnRow.data_last_checked,
+        dataConfidence: fnRow.data_confidence,
+        verificationStatus: fnRow.verification_status ?? "Partially Verified",
+        isCustom: fnRow.is_custom,
+        isDemoData: Boolean(fnRow.is_demo_data),
+      };
+    }
+
+    return {
+      status: "updated",
+      startup: {
+        id: updatedSt.id,
+        slug: updatedSt.slug,
+        name: updatedSt.name,
+        officialWebsite: updatedSt.official_website,
+        industry: updatedSt.industry,
+        subSector: updatedSt.sub_sector ?? "",
+        headquarters: updatedSt.headquarters,
+        indiaHub: updatedSt.india_hub ?? "",
+        description: updatedSt.description,
+        stage: updatedSt.stage,
+        fundingSummary: updatedSt.funding_summary ?? "",
+        technologies: updatedSt.technologies ?? [],
+        hiringRelevance: updatedSt.hiring_relevance ?? "",
+        careersUrl: updatedSt.careers_url ?? null,
+        publicContactEmail: updatedSt.public_contact_email ?? null,
+        sourceUrls: updatedSt.source_urls ?? [],
+        dataLastChecked: updatedSt.data_last_checked,
+        dataConfidence: updatedSt.data_confidence,
+        verificationStatus: updatedSt.verification_status ?? "Partially Verified",
+        isSampleSeed: false,
+        isDemoData: false,
+      },
+      founder: updatedFounder,
+    };
+  }
+
+  if (SEED_STARTUPS.some((s) => s.id === params.id)) {
+    return { status: "forbidden_seed" };
+  }
+
+  const store = readDemoStore();
+  const targetStartup = store.customStartups.find((s) => s.id === params.id);
+  if (!targetStartup) return { status: "not_found" };
+
+  const nextHq = params.headquarters ?? targetStartup.headquarters;
+  const nextSite = params.officialWebsite ?? targetStartup.officialWebsite;
+  const nextStartup: StartupRecord = {
+    ...targetStartup,
+    name: params.startupName ?? targetStartup.name,
+    officialWebsite: nextSite,
+    industry: params.industry ?? targetStartup.industry,
+    subSector: params.subSector ?? targetStartup.subSector,
+    headquarters: nextHq,
+    indiaHub: nextHq.split(",")[0].trim(),
+    description: params.description ?? targetStartup.description,
+    stage: params.stage ?? targetStartup.stage,
+    fundingSummary: `User-sourced record (${params.stage ?? targetStartup.stage}).`,
+    technologies: params.technologies ?? targetStartup.technologies,
+    hiringRelevance: params.hiringRelevance ?? targetStartup.hiringRelevance,
+    sourceUrls: params.sourceUrl
+      ? Array.from(new Set([params.sourceUrl, nextSite]))
+      : targetStartup.sourceUrls,
+    dataLastChecked: today,
+  };
+
+  let nextFounder: FounderRecord | null = null;
+  const nextCustomFounders = store.customFounders.map((f) => {
+    if (f.startupId !== params.id || nextFounder) return f;
+    const fullName = params.founderName ?? f.fullName;
+    const profileUrl =
+      params.founderProfileUrl !== undefined
+        ? params.founderProfileUrl || null
+        : f.publicProfileUrl ?? null;
+    nextFounder = {
+      ...f,
+      fullName,
+      firstName: fullName.split(/\s+/)[0] || fullName,
+      role: params.founderRole ?? f.role,
+      publicProfileUrl: profileUrl,
+      profileAvailability: profileUrl ? "Public Reference" : "Unavailable",
+      backgroundSummary:
+        params.founderBackground !== undefined
+          ? params.founderBackground.trim()
+          : f.backgroundSummary,
+      domainFocus: [
+        nextStartup.industry,
+        ...nextStartup.technologies.slice(0, 3),
+      ],
+      sourceUrls: params.sourceUrl ? [params.sourceUrl] : f.sourceUrls,
+      dataLastChecked: today,
+    };
+    return nextFounder;
+  });
+
+  writeDemoStore({
+    ...store,
+    customStartups: store.customStartups.map((s) =>
+      s.id === params.id ? nextStartup : s
+    ),
+    customFounders: nextCustomFounders,
+  });
+
+  return { status: "updated", startup: nextStartup, founder: nextFounder };
+}

@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Mail,
   MapPin,
+  Pencil,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -29,8 +30,19 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 
 function getVerificationBadgeVariant(status?: string) {
@@ -60,11 +72,29 @@ export default function StartupDetailPage() {
     upsertOutreach,
     deleteOutreach,
     deleteCustomStartup,
+    updateCustomStartup,
     refreshAll,
   } = useFoundrReach();
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    startupName: "",
+    officialWebsite: "",
+    industry: "",
+    headquarters: "",
+    stage: "",
+    description: "",
+    technologiesText: "",
+    sourceUrl: "",
+    founderName: "",
+    founderRole: "",
+    founderBackground: "",
+    founderProfileUrl: "",
+  });
 
   const startup = useMemo(
     () => startups.find((s) => s.id === startupId),
@@ -144,6 +174,63 @@ export default function StartupDetailPage() {
     }
   };
 
+  const openEditDialog = () => {
+    const leadFounder = teamFounders[0];
+    setEditError(null);
+    setEditForm({
+      startupName: startup.name,
+      officialWebsite: startup.officialWebsite,
+      industry: startup.industry,
+      headquarters: startup.headquarters,
+      stage: startup.stage,
+      description: startup.description,
+      technologiesText: startup.technologies.join(", "),
+      sourceUrl: startup.sourceUrls[0] ?? startup.officialWebsite,
+      founderName: leadFounder?.fullName ?? "",
+      founderRole: leadFounder?.role ?? "",
+      founderBackground: leadFounder?.backgroundSummary ?? "",
+      founderProfileUrl: leadFounder?.publicProfileUrl ?? "",
+    });
+    setEditOpen(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditError(null);
+    if (!editForm.startupName.trim() || editForm.description.trim().length < 10) {
+      setEditError("Startup name and a description of at least 10 characters are required.");
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const ok = await updateCustomStartup({
+        id: startup.id,
+        startupName: editForm.startupName.trim(),
+        officialWebsite: editForm.officialWebsite.trim(),
+        industry: editForm.industry.trim(),
+        headquarters: editForm.headquarters.trim(),
+        stage: editForm.stage.trim(),
+        description: editForm.description.trim(),
+        technologies: editForm.technologiesText
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        sourceUrl: editForm.sourceUrl.trim(),
+        founderName: editForm.founderName.trim() || undefined,
+        founderRole: editForm.founderRole.trim() || undefined,
+        founderBackground: editForm.founderBackground.trim(),
+        founderProfileUrl: editForm.founderProfileUrl.trim(),
+      });
+      if (ok) {
+        setEditOpen(false);
+      } else {
+        setEditError("Please verify all URLs and required fields.");
+      }
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -179,15 +266,26 @@ export default function StartupDetailPage() {
             </a>
           )}
           {!startup.isSampleSeed && (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => setConfirmDeleteOpen(true)}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Delete Custom Startup
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={openEditDialog}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Custom Startup
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => setConfirmDeleteOpen(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Custom Startup
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -488,6 +586,146 @@ export default function StartupDetailPage() {
         loading={deleting}
         onConfirm={() => handleDeleteCustom()}
       />
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Edit Custom Startup</DialogTitle>
+            <DialogDescription>
+              Update verified company details, stack, or source citation URLs.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit} noValidate className="space-y-3.5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="edit-st-name">Startup Name *</Label>
+                <Input
+                  id="edit-st-name"
+                  value={editForm.startupName}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, startupName: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="edit-st-site">Official Website *</Label>
+                <Input
+                  id="edit-st-site"
+                  value={editForm.officialWebsite}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, officialWebsite: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="edit-st-ind">Industry *</Label>
+                <Input
+                  id="edit-st-ind"
+                  value={editForm.industry}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, industry: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="edit-st-hq">Headquarters *</Label>
+                <Input
+                  id="edit-st-hq"
+                  value={editForm.headquarters}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, headquarters: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="edit-st-stage">Stage *</Label>
+                <Input
+                  id="edit-st-stage"
+                  value={editForm.stage}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, stage: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="edit-st-src">Verification Source URL *</Label>
+                <Input
+                  id="edit-st-src"
+                  value={editForm.sourceUrl}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, sourceUrl: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="edit-st-desc">Verified Description *</Label>
+              <Textarea
+                id="edit-st-desc"
+                rows={2}
+                value={editForm.description}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, description: e.target.value })
+                }
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="edit-st-tech">Technologies (comma-separated)</Label>
+              <Input
+                id="edit-st-tech"
+                value={editForm.technologiesText}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, technologiesText: e.target.value })
+                }
+              />
+            </div>
+
+            <div className="grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="edit-fnd-name">Founder Name</Label>
+                <Input
+                  id="edit-fnd-name"
+                  value={editForm.founderName}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, founderName: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="edit-fnd-role">Founder Role</Label>
+                <Input
+                  id="edit-fnd-role"
+                  value={editForm.founderRole}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, founderRole: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+
+            {editError && (
+              <p role="alert" className="text-xs text-red-700">
+                {editError}
+              </p>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingEdit}>
+                {savingEdit ? "Saving changes..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

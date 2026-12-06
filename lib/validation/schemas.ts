@@ -155,3 +155,21 @@ export const customStartupCreateSchema = z.object({
   founderBackground: z.string().trim().max(500).default(""),
   founderProfileUrl: z.string().trim().url().optional().or(z.literal("")),
 });
+
+export const customStartupUpdateSchema = z.object({
+  id: z.string().trim().min(1, "Startup id is required"),
+  startupName: z.string().trim().min(2).max(120).optional(),
+  officialWebsite: z.string().trim().url("Official website must be a valid URL").optional(),
+  industry: z.string().trim().min(2).max(80).optional(),
+  subSector: z.string().trim().max(100).optional(),
+  headquarters: z.string().trim().min(2).max(120).optional(),
+  description: z.string().trim().min(10).max(800).optional(),
+  stage: z.string().trim().min(2).max(60).optional(),
+  technologies: z.array(z.string().trim().max(50)).max(20).optional(),
+  hiringRelevance: z.string().trim().max(300).optional(),
+  sourceUrl: z.string().trim().url("Source URL must be valid").optional(),
+  founderName: z.string().trim().min(2).max(120).optional(),
+  founderRole: z.string().trim().min(2).max(100).optional(),
+  founderBackground: z.string().trim().max(500).optional(),
+  founderProfileUrl: z.string().trim().url().optional().or(z.literal("")),
+});

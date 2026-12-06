@@ -1,12 +1,52 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { Users } from "lucide-react";
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { TagInput } from "@/components/ui/tag-input";
 import { FounderCard } from "@/features/founders/founder-card";
 import { SEED_FOUNDERS, SEED_STARTUPS } from "@/data";
 import type { FounderMatchResult } from "@/types";
 
 describe("UI Components & End-to-End Interactions", () => {
+  it("renders BrandLogo and EmptyState cleanly", () => {
+    render(
+      <div>
+        <BrandLogo size="md" subtitle="Indian Startup Outreach" />
+        <EmptyState
+          icon={Users}
+          title="No matches"
+          description="Try updating filters."
+        />
+      </div>
+    );
+
+    expect(screen.getByText("FoundrReach")).toBeInTheDocument();
+    expect(screen.getByText("Indian Startup Outreach")).toBeInTheDocument();
+    expect(screen.getByText("No matches")).toBeInTheDocument();
+  });
+
+  it("opens and confirms ConfirmDialog cleanly", () => {
+    const onConfirm = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <ConfirmDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        title="Delete draft?"
+        description="Confirm removal."
+        confirmLabel="Remove"
+        onConfirm={onConfirm}
+      />
+    );
+
+    expect(screen.getByText("Delete draft?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
   it("adds and removes tags via TagInput", () => {
     const onChange = vi.fn();
     render(

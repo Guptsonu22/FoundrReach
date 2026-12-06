@@ -78,7 +78,7 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 ### Phase 1: Project Initialization & Design System
 - [x] Configure Next.js 16 App Router, TypeScript strict mode, Tailwind CSS, PostCSS, and ESLint
 - [x] Define light B2B SaaS color tokens, typography (`Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`), and focus-visible rules in `app/globals.css` & `app/layout.tsx`
-- [x] Build core UI primitives (`button`, `card`, `badge`, `input`, `textarea`, `label`, `select`, `dialog`, `confirm-dialog`, `tabs`, `switch`, `skeleton`, `tag-input`, `toast`) and responsive `AppShell`
+- [x] Build core UI primitives (`button`, `card`, `badge`, `input`, `textarea`, `label`, `select`, `dialog`, `confirm-dialog`, `dropdown-menu`, `tooltip`, `empty-state`, `tabs`, `switch`, `skeleton`, `tag-input`, `toast`), custom `BrandLogo`, and responsive `AppShell` with sidebar + top navigation bar
 - [x] Complete remaining installed Radix UI wrapper components (`tooltip.tsx`, `dropdown-menu.tsx`) for consistent component library coverage
 
 ### Phase 2: Database Architecture & Researched Startup Dataset

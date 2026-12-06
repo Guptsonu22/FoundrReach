@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
-  Compass,
   FileText,
   Lock,
   Mail,
@@ -11,6 +10,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SEED_FOUNDERS, SEED_STARTUPS } from "@/data";
@@ -22,18 +22,25 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       {/* Top Navigation */}
-      <header className="border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Compass className="h-5 w-5 text-blue-400" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-slate-900">
-              FoundrReach
-            </span>
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <Link href="/" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <BrandLogo size="md" />
           </Link>
 
-          <nav className="flex items-center gap-2 sm:gap-3">
+          <nav aria-label="Landing Navigation" className="flex items-center gap-1.5 sm:gap-3">
+            <a
+              href="#pool"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:inline-block"
+            >
+              Startup Pool
+            </a>
+            <a
+              href="#workflow"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:inline-block"
+            >
+              Workflow
+            </a>
             <Link
               href="/login"
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
@@ -116,7 +123,7 @@ export default function LandingPage() {
             </div>
 
             {/* Right: Authentic Product Preview Card (real dataset facts) */}
-            <div className="lg:col-span-5">
+            <div id="pool" className="lg:col-span-5">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-soft">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div>
@@ -192,7 +199,7 @@ export default function LandingPage() {
         </section>
 
         {/* Architecture & Workflow Breakdown */}
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <section id="workflow" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <div className="max-w-2xl">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               End-to-end outreach workflow built on verified facts
@@ -299,6 +306,29 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-slate-200 bg-[#F8FAFC]">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 py-8 text-xs text-slate-600 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex items-center gap-3">
+            <BrandLogo size="sm" />
+            <span>Open-source Indian startup founder outreach MVP</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href="#pool" className="hover:text-slate-900 hover:underline">
+              Startup Pool
+            </a>
+            <a href="#workflow" className="hover:text-slate-900 hover:underline">
+              Workflow
+            </a>
+            <Link href="/login" className="hover:text-slate-900 hover:underline">
+              Sign in
+            </Link>
+            <Link href="/signup" className="hover:text-slate-900 hover:underline">
+              Create account
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

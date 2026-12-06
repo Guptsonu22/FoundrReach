@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Compass, Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -85,13 +86,8 @@ export function AuthForm({
     <div className="flex min-h-screen flex-col justify-center bg-[#F8FAFC] px-4 py-12">
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Compass className="h-5 w-5 text-blue-400" />
-            </span>
-            <span className="text-xl font-bold tracking-tight text-slate-900">
-              FoundrReach
-            </span>
+          <Link href="/" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <BrandLogo size="lg" />
           </Link>
           <p className="mt-2 text-sm text-slate-600">
             Discover founders. Build connections. Get opportunities.

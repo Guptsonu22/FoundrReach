@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import { formatDateTimeShort } from "@/lib/utils";
 import type { OutreachStatus } from "@/types";
@@ -134,23 +135,21 @@ export default function OutreachTrackerPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <Send className="mx-auto h-10 w-10 text-slate-300" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900">
-            No outreach records yet
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Save a founder from the directory or generate a draft in Email Studio to begin tracking your pipeline.
-          </p>
-          <div className="mt-4 flex justify-center gap-3">
-            <Link href="/founders">
-              <Button variant="outline">Browse Founders</Button>
-            </Link>
-            <Link href="/email-studio">
-              <Button>Open Email Studio</Button>
-            </Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={Send}
+          title="No outreach records yet"
+          description="Save a founder from the directory or generate a draft in Email Studio to begin tracking your pipeline."
+          actions={
+            <>
+              <Link href="/founders">
+                <Button variant="outline">Browse Founders</Button>
+              </Link>
+              <Link href="/email-studio">
+                <Button>Open Email Studio</Button>
+              </Link>
+            </>
+          }
+        />
       ) : (
         <div className="space-y-4">
           {filtered.map((record) => {

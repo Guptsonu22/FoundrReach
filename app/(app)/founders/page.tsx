@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import { FounderCard } from "@/features/founders/founder-card";
 
@@ -181,23 +182,16 @@ export default function FoundersDirectoryPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <Users className="mx-auto h-10 w-10 text-slate-300" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900">
-            No founders match these filters
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Try clearing one or more filters or broadening your search query.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4"
-            onClick={resetFilters}
-          >
-            Reset all filters
-          </Button>
-        </div>
+        <EmptyState
+          icon={Users}
+          title="No founders match these filters"
+          description="Try clearing one or more filters or broadening your search query."
+          actions={
+            <Button type="button" variant="outline" onClick={resetFilters}>
+              Reset all filters
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((match) => {

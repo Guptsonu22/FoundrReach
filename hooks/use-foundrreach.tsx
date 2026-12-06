@@ -239,7 +239,6 @@ export function FoundrReachProvider({
   );
 
   const refreshAll = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const [
@@ -358,7 +357,15 @@ export function FoundrReachProvider({
   }, [initialUser]);
 
   useEffect(() => {
-    void refreshAll();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void refreshAll();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [refreshAll]);
 
   const updateProfile = useCallback(

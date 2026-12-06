@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import {
   DEFAULT_APP_SETTINGS,
   DEMO_USER_ID,
@@ -6,7 +5,7 @@ import {
   SEED_FOUNDERS,
   SEED_STARTUPS,
 } from "@/data";
-import { getServerAuthUser } from "@/lib/auth/session";
+import { getServerAuthUser, safeGetCookies } from "@/lib/auth/session";
 import {
   getMergedStartupsAndFounders,
   readDemoStore,
@@ -32,10 +31,12 @@ import type {
 async function resolveContext() {
   const user = await getServerAuthUser();
   if (user?.mode === "supabase" && isSupabaseConfigured()) {
-    const cookieStore = await cookies();
-    const supabase = await createServerSupabaseClient(cookieStore);
-    if (supabase) {
-      return { mode: "supabase" as const, user, supabase };
+    const cookieStore = await safeGetCookies();
+    if (cookieStore) {
+      const supabase = await createServerSupabaseClient(cookieStore);
+      if (supabase) {
+        return { mode: "supabase" as const, user, supabase };
+      }
     }
   }
   return { mode: "demo" as const, user, supabase: null };

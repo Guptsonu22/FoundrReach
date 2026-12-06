@@ -8,14 +8,21 @@ import {
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
-    const file = formData.get("file");
+    const entry = formData.get("file");
 
-    if (!file || !(file instanceof File)) {
+    if (
+      !entry ||
+      typeof entry !== "object" ||
+      !("arrayBuffer" in entry) ||
+      typeof entry.arrayBuffer !== "function"
+    ) {
       return NextResponse.json(
         { error: "No resume file found. Upload a PDF, DOCX, or TXT file." },
         { status: 400 }
       );
     }
+
+    const file = entry as File;
 
     const arrayBuffer = await file.arrayBuffer();
     const bytes = new Uint8Array(arrayBuffer);

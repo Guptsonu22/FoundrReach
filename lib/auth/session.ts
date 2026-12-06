@@ -15,8 +15,17 @@ interface DemoSessionPayload {
   createdAt: string;
 }
 
+export async function safeGetCookies() {
+  try {
+    return await cookies();
+  } catch {
+    return null;
+  }
+}
+
 export async function getServerAuthUser(): Promise<AuthUser | null> {
-  const cookieStore = await cookies();
+  const cookieStore = await safeGetCookies();
+  if (!cookieStore) return null;
 
   if (isSupabaseConfigured()) {
     const supabase = await createServerSupabaseClient(cookieStore);

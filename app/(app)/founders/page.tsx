@@ -1,0 +1,228 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { Search, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { useFoundrReach } from "@/hooks/use-foundrreach";
+import { FounderCard } from "@/features/founders/founder-card";
+
+export default function FoundersDirectoryPage() {
+  const {
+    loading,
+    matches,
+    outreach,
+    upsertOutreach,
+    deleteOutreach,
+    startups,
+  } = useFoundrReach();
+
+  const [query, setQuery] = useState("");
+  const [industry, setIndustry] = useState("all");
+  const [location, setLocation] = useState("all");
+  const [stage, setStage] = useState("all");
+  const [tech, setTech] = useState("all");
+
+  const industries = useMemo(
+    () => Array.from(new Set(startups.map((s) => s.industry))).sort(),
+    [startups]
+  );
+  const locations = useMemo(
+    () => Array.from(new Set(startups.map((s) => s.indiaHub))).sort(),
+    [startups]
+  );
+  const stages = useMemo(
+    () => Array.from(new Set(startups.map((s) => s.stage))).sort(),
+    [startups]
+  );
+  const technologies = useMemo(
+    () => Array.from(new Set(startups.flatMap((s) => s.technologies))).sort(),
+    [startups]
+  );
+
+  const outreachMap = useMemo(
+    () => new Map(outreach.map((o) => [o.founderId, o])),
+    [outreach]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return matches.filter(({ founder, startup }) => {
+      if (q) {
+        const hay =
+          `${founder.fullName} ${founder.role} ${founder.backgroundSummary} ${startup.name} ${startup.industry} ${startup.technologies.join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (industry !== "all" && startup.industry !== industry) return false;
+      if (location !== "all" && startup.indiaHub !== location) return false;
+      if (stage !== "all" && startup.stage !== stage) return false;
+      if (tech !== "all" && !startup.technologies.includes(tech)) return false;
+      return true;
+    });
+  }, [industry, location, matches, query, stage, tech]);
+
+  const resetFilters = () => {
+    setQuery("");
+    setIndustry("all");
+    setLocation("all");
+    setStage("all");
+    setTech("all");
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-12 w-full" />
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-64 w-full" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Indian Startup Founder Directory
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Search and filter {matches.length} verified founders across{" "}
+            {startups.length} researched Indian startups, ranked by your profile match.
+          </p>
+        </div>
+        {(query || industry !== "all" || location !== "all" || stage !== "all" || tech !== "all") && (
+          <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+
+      {/* Filter Bar */}
+      <div className="grid gap-3 rounded-xl border border-border bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-5">
+        <div className="relative lg:col-span-1">
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search founder or startup..."
+            className="pl-9"
+            aria-label="Search founders or startups"
+          />
+        </div>
+
+        <Select value={industry} onValueChange={setIndustry}>
+          <SelectTrigger aria-label="Filter by industry">
+            <SelectValue placeholder="All industries" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All industries</SelectItem>
+            {industries.map((ind) => (
+              <SelectItem key={ind} value={ind}>
+                {ind}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={location} onValueChange={setLocation}>
+          <SelectTrigger aria-label="Filter by location">
+            <SelectValue placeholder="All India hubs" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All India hubs</SelectItem>
+            {locations.map((loc) => (
+              <SelectItem key={loc} value={loc}>
+                {loc}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={stage} onValueChange={setStage}>
+          <SelectTrigger aria-label="Filter by stage">
+            <SelectValue placeholder="All stages" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All stages</SelectItem>
+            {stages.map((st) => (
+              <SelectItem key={st} value={st}>
+                {st}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={tech} onValueChange={setTech}>
+          <SelectTrigger aria-label="Filter by technology">
+            <SelectValue placeholder="All technologies" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All technologies</SelectItem>
+            {technologies.map((t) => (
+              <SelectItem key={t} value={t}>
+                {t}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <Users className="mx-auto h-10 w-10 text-slate-300" />
+          <h2 className="mt-3 text-base font-semibold text-slate-900">
+            No founders match these filters
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Try clearing one or more filters or broadening your search query.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4"
+            onClick={resetFilters}
+          >
+            Reset all filters
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((match) => {
+            const record = outreachMap.get(match.founder.id);
+            return (
+              <FounderCard
+                key={match.founder.id}
+                match={match}
+                outreachRecord={record}
+                onToggleSave={async () => {
+                  if (record) {
+                    await deleteOutreach(match.founder.id);
+                  } else {
+                    await upsertOutreach({
+                      founderId: match.founder.id,
+                      startupId: match.startup.id,
+                      status: "Saved",
+                    });
+                  }
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

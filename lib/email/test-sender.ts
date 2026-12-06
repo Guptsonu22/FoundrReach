@@ -1,7 +1,12 @@
 import nodemailer from "nodemailer";
 import { SEED_FOUNDERS, SEED_STARTUPS } from "@/data";
 import { validateEmailSyntax } from "@/lib/email/verifier";
-import type { EmailSafetyConfig, TestEmailOutboxItem } from "@/types";
+import type {
+  EmailSafetyConfig,
+  FounderRecord,
+  StartupRecord,
+  TestEmailOutboxItem,
+} from "@/types";
 import { createId, maskEmail } from "@/lib/utils";
 
 export interface SendTestEmailInput {
@@ -14,18 +19,23 @@ export interface SendTestEmailInput {
   draftId?: string | null;
   demoProfileEmail?: string | null;
   simulateOnly?: boolean;
+  directoryFounders?: FounderRecord[];
+  directoryStartups?: StartupRecord[];
 }
 
 export type SendTestEmailResponse =
   | { ok: true; item: TestEmailOutboxItem }
   | { ok: false; statusCode: number; error: string };
 
-function getProtectedDirectoryEmails(): Set<string> {
+function getProtectedDirectoryEmails(
+  extraFounders?: FounderRecord[],
+  extraStartups?: StartupRecord[]
+): Set<string> {
   const emails = new Set<string>();
-  for (const founder of SEED_FOUNDERS) {
+  for (const founder of [...SEED_FOUNDERS, ...(extraFounders ?? [])]) {
     if (founder.publicEmail) emails.add(founder.publicEmail.trim().toLowerCase());
   }
-  for (const startup of SEED_STARTUPS) {
+  for (const startup of [...SEED_STARTUPS, ...(extraStartups ?? [])]) {
     if (startup.publicContactEmail) {
       emails.add(startup.publicContactEmail.trim().toLowerCase());
     }
@@ -61,7 +71,10 @@ export async function executeSafeTestSend(
   }
 
   const recipient = syntax.normalized;
-  const protectedEmails = getProtectedDirectoryEmails();
+  const protectedEmails = getProtectedDirectoryEmails(
+    input.directoryFounders,
+    input.directoryStartups
+  );
 
   // Hard block: NEVER allow sending to any startup or founder email in the database
   if (protectedEmails.has(recipient)) {
@@ -73,11 +86,14 @@ export async function executeSafeTestSend(
     };
   }
 
-  const configuredTestEmail = process.env.TEST_EMAIL_TO?.trim().toLowerCase() || "";
+  const rawTestEmail = process.env.TEST_EMAIL_TO?.trim() || "";
+  const parsedTestEmail = rawTestEmail ? validateEmailSyntax(rawTestEmail) : null;
+  const configuredTestEmail =
+    parsedTestEmail && parsedTestEmail.valid ? parsedTestEmail.normalized : "";
   const smtpConfigured = Boolean(
-    process.env.SMTP_HOST &&
-      process.env.SMTP_USER &&
-      process.env.SMTP_PASS
+    process.env.SMTP_HOST?.trim() &&
+      process.env.SMTP_USER?.trim() &&
+      process.env.SMTP_PASS?.trim()
   );
 
   // When TEST_EMAIL_TO is configured, enforce exact match for BOTH real and simulated sends

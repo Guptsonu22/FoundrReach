@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const [{ profile }, { founders }] = await Promise.all([
+    const [{ profile }, { founders, startups }] = await Promise.all([
       getUserProfileRecord(),
       getDirectoryData(),
     ]);
@@ -52,6 +52,8 @@ export async function POST(req: Request) {
     const result = await executeSafeTestSend({
       ...parsed.data,
       demoProfileEmail: parsed.data.demoProfileEmail ?? profile.email,
+      directoryFounders: founders,
+      directoryStartups: startups,
     });
 
     if (!result.ok) {

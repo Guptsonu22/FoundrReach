@@ -97,8 +97,8 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Build founder directory cards (`features/founders/founder-card.tsx`), detail profiles (`app/(app)/founders/[id]/page.tsx`), verified official bio/public profile links, data provenance badges, save/bookmark actions, and non-fabricated bio handling
 
 ### Phase 5: AI Matching Engine & Recommendations
-- [x] Implement Transformers.js `all-MiniLM-L6-v2` embeddings + TF-IDF cosine fallback
-- [x] Implement configurable weighted compatibility scoring & evidence explanations (`/recommendations`)
+- [x] Implement Transformers.js `Xenova/all-MiniLM-L6-v2` batch inference with LRU/model-scoped vector caching (`lib/ai/embeddings.ts`) and automatic deterministic TF-IDF cosine fallback (`lib/scoring/tfidf.ts`)
+- [x] Implement uninflated cosine similarity + configurable weighted compatibility scoring (50/25/15/10 default), compatibility categories (`lib/scoring/categories.ts`), shared interests, startup context, and evidence-backed explanations (`/recommendations`, `/settings`)
 
 ### Phase 6: Personalized Email Generation, Review & Safe Test Send
 - [x] Implement grounded cold-email generator with fact citations and sparse-data fallback warnings
@@ -112,6 +112,6 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Write `docs/METHODOLOGY.md`, `docs/DATABASE_SOURCING.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, `docs/DEMO_GUIDE.md`, and `README.md`
 
 ### Phase 9: QA, Testing & Deployment
-- [x] Write and pass Vitest suite (`42/42` tests across 11 files), `typecheck`, `lint`, `seed:check`, and `next build`
+- [x] Write and pass Vitest suite (`47/47` tests across 12 files), `typecheck`, `lint`, `seed:check`, and `next build`
 - [x] Deploy live Demo Mode build to Vercel (`https://foundrreach.vercel.app`)
 - [ ] Optional user action: configure Supabase + `TEST_EMAIL_TO` + SMTP env vars for persistent cloud DB and real test emails

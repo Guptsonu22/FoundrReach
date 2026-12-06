@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import { generateGroundedColdEmail } from "@/lib/ai/email-generator";
 import {
   getDirectoryData,
@@ -9,6 +10,8 @@ import { rankFoundersForProfile } from "@/lib/scoring/matcher";
 import { emailGenerateSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const body = await req.json();
     const parsed = emailGenerateSchema.safeParse(body);

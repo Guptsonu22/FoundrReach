@@ -192,9 +192,39 @@ export function generateGroundedColdEmail(params: {
       .toLowerCase()
       .includes(profile.university.trim().toLowerCase());
 
+  const sharedCompany = profile.previousCompanies.find((userCompany) => {
+    const cleanUserComp = userCompany.trim().toLowerCase();
+    if (cleanUserComp.length < 2) return false;
+    return founder.priorCompanies.some((fc) => {
+      const cleanFc = fc.trim().toLowerCase();
+      return (
+        cleanFc === cleanUserComp ||
+        (cleanUserComp.length >= 4 &&
+          (cleanFc.includes(cleanUserComp) || cleanUserComp.includes(cleanFc)))
+      );
+    });
+  });
+
+  if (sharedSchool) {
+    factsUsed.push({
+      source: "Founder Record",
+      label: "Shared Alma Mater",
+      value: profile.university.trim(),
+    });
+  }
+  if (sharedCompany) {
+    factsUsed.push({
+      source: "Founder Record",
+      label: "Shared Prior Organization",
+      value: sharedCompany,
+    });
+  }
+
   let connectionSentence = "";
   if (sharedSchool && overlappingSkills.length > 0) {
     connectionSentence = `Like you, I studied at ${profile.university}, and I have hands-on experience with ${formatList(overlappingSkills, 3)} that aligns directly with your stack.`;
+  } else if (sharedCompany) {
+    connectionSentence = `I noticed we both spent time at ${sharedCompany}, and my technical work in ${formatList(verifiedSkills, 3) || startup.industry} aligns closely with what you are building.`;
   } else if (overlappingSkills.length > 0) {
     connectionSentence = `My background in ${formatList(overlappingSkills, 3)} overlaps closely with the technical foundation behind ${startup.name}.`;
   } else if (overlappingInterests.length > 0) {

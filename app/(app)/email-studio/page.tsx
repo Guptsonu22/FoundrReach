@@ -1,10 +1,13 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   Eye,
   Loader2,
   Mail,
@@ -18,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -40,12 +44,14 @@ function EmailStudioInner() {
 
   const {
     loading,
+    error,
     matches,
     profile,
     settings,
     drafts,
     outbox,
     emailSafety,
+    refreshAll,
     saveDraft,
     deleteDraft,
     sendTestEmail,
@@ -70,6 +76,7 @@ function EmailStudioInner() {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [isFallback, setIsFallback] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [sendingTest, setSendingTest] = useState(false);
   const [manualRecipient, setManualRecipient] = useState<string | null>(null);
@@ -101,6 +108,7 @@ function EmailStudioInner() {
       }
 
       setGenerating(true);
+      setGenerateError(null);
       try {
         const res = await fetch("/api/email/generate", {
           method: "POST",
@@ -113,7 +121,11 @@ function EmailStudioInner() {
           }),
         });
         const data = await res.json();
-        if (res.ok && data.generated) {
+        if (!res.ok) {
+          setGenerateError(data.error || "Could not generate cold email draft.");
+          return;
+        }
+        if (data.generated) {
           setActiveDraftId(null);
           setSubject(data.generated.subject);
           setBody(data.generated.body);
@@ -121,6 +133,8 @@ function EmailStudioInner() {
           setWarnings(data.generated.warnings ?? []);
           setIsFallback(Boolean(data.generated.isFallback));
         }
+      } catch {
+        setGenerateError("Network error while generating email draft.");
       } finally {
         setGenerating(false);
       }
@@ -153,6 +167,41 @@ function EmailStudioInner() {
         <Skeleton className="h-9 w-56" />
         <Skeleton className="h-96 w-full" />
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-red-200 bg-red-50/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-900">
+            <AlertCircle className="h-5 w-5" />
+            Unable to load Email Studio
+          </CardTitle>
+          <CardDescription className="text-red-800">{error}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" onClick={() => void refreshAll()}>
+            <RefreshCw className="h-4 w-4" />
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (matches.length === 0) {
+    return (
+      <EmptyState
+        icon={Mail}
+        title="No target founders available"
+        description="Explore the Indian Startup or Founder Directory first to load target founders for email generation."
+        actions={
+          <Link href="/founders">
+            <Button variant="outline">Browse Founder Directory</Button>
+          </Link>
+        }
+      />
     );
   }
 
@@ -234,6 +283,16 @@ function EmailStudioInner() {
             </CardHeader>
 
             <CardContent className="space-y-4">
+              {generateError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  {generateError}
+                </div>
+              )}
+
               {warnings.length > 0 && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
                   <div className="flex items-start gap-2">
@@ -438,33 +497,118 @@ function EmailStudioInner() {
         </div>
 
         <div className="space-y-6 lg:col-span-4">
+          {/* Transparent Personalization-Facts Panel */}
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Verified Facts Used</CardTitle>
-                <Badge variant="blue">{factsUsed.length} facts</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle>Transparent Personalization Facts</CardTitle>
+                <Badge variant="blue">{factsUsed.length} verified facts</Badge>
               </div>
               <CardDescription>
-                Grounded attribution preventing invented claims
+                Grounded strictly in your profile and verified startup/founder records — no fabricated experiences or achievements.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2.5">
-              {factsUsed.map((fact, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-800">{fact.label}</span>
-                    <span className="text-[10px] font-medium text-slate-500">
-                      {fact.source}
-                    </span>
+              {factsUsed.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-slate-200 p-4 text-xs text-slate-500">
+                  No verified personalization facts extracted yet. Select a founder or add background details in your profile.
+                </p>
+              ) : (
+                factsUsed.map((fact, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800">{fact.label}</span>
+                      <Badge variant="outline" className="text-[10px]">
+                        {fact.source}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-slate-700">{fact.value}</p>
                   </div>
-                  <p className="mt-1 text-slate-700">{fact.value}</p>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
+
+          {/* Email Discovery Metadata & Verification Status Panel */}
+          {selectedMatch && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-base">
+                    Contact Discovery & Verification
+                  </CardTitle>
+                  <Badge
+                    variant={
+                      selectedMatch.founder.emailVerificationStatus === "MX Validated" ||
+                      selectedMatch.founder.emailVerificationStatus === "Provider Verified"
+                        ? "success"
+                        : selectedMatch.founder.emailVerificationStatus === "Risky"
+                        ? "destructive"
+                        : selectedMatch.founder.emailVerificationStatus === "Syntax Valid"
+                        ? "blue"
+                        : "secondary"
+                    }
+                  >
+                    {selectedMatch.founder.emailVerificationStatus}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Email provenance for {selectedMatch.founder.fullName}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs text-slate-700">
+                <p>
+                  <strong>Availability:</strong>{" "}
+                  {selectedMatch.founder.emailAvailability}
+                </p>
+                <p>
+                  <strong>Recorded Contact:</strong>{" "}
+                  {selectedMatch.founder.publicEmail ? (
+                    <span className="font-mono text-slate-900">
+                      {selectedMatch.founder.publicEmail}
+                    </span>
+                  ) : (
+                    "Unavailable"
+                  )}
+                </p>
+                <p>
+                  <strong>Discovery Method:</strong>{" "}
+                  {selectedMatch.founder.emailDiscoveryMethod}
+                </p>
+                {selectedMatch.founder.mxRecordsSummary && (
+                  <p className="font-mono text-[11px] text-slate-600">
+                    MX: {selectedMatch.founder.mxRecordsSummary}
+                  </p>
+                )}
+                {selectedMatch.founder.emailSourceUrl && (
+                  <p>
+                    <strong>Source:</strong>{" "}
+                    <a
+                      href={selectedMatch.founder.emailSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                    >
+                      {selectedMatch.founder.emailSourceUrl.replace(/^https?:\/\//, "")}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </p>
+                )}
+                <p className="rounded-md border border-amber-200 bg-amber-50/70 p-2 text-[11px] text-amber-950">
+                  MX validation confirms domain mail acceptance; it does not verify an individual mailbox exists.
+                </p>
+                <Link
+                  href={`/founders/${selectedMatch.founder.id}`}
+                  className="inline-block pt-1 font-medium text-primary hover:underline"
+                >
+                  Open MX verification & research panel →
+                </Link>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="border-emerald-200/80">
             <CardHeader>

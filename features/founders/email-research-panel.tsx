@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  ExternalLink,
   Loader2,
   SearchCheck,
   ShieldAlert,
@@ -142,7 +143,57 @@ export function EmailResearchPanel({
           </div>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-slate-800">
+              Stored Email Discovery Metadata
+            </span>
+            <Badge
+              variant={
+                founder.emailVerificationStatus === "MX Validated" ||
+                founder.emailVerificationStatus === "Provider Verified"
+                  ? "success"
+                  : founder.emailVerificationStatus === "Risky"
+                  ? "destructive"
+                  : founder.emailVerificationStatus === "Syntax Valid"
+                  ? "blue"
+                  : "secondary"
+              }
+            >
+              {founder.emailVerificationStatus}
+            </Badge>
+          </div>
+          <p className="text-slate-600">
+            <strong>Stored Contact:</strong>{" "}
+            {founder.publicEmail ? (
+              <span className="font-mono text-slate-900">{founder.publicEmail}</span>
+            ) : (
+              "Unavailable in public sources"
+            )}{" "}
+            | <strong>Method:</strong> {founder.emailDiscoveryMethod}
+          </p>
+          {founder.mxRecordsSummary && (
+            <p className="font-mono text-[11px] text-slate-600">
+              MX Summary: {founder.mxRecordsSummary}
+            </p>
+          )}
+          {founder.emailSourceUrl && (
+            <p className="text-slate-600">
+              <strong>Source:</strong>{" "}
+              <a
+                href={founder.emailSourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                {founder.emailSourceUrl.replace(/^https?:\/\//, "")}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </p>
+          )}
+        </div>
+
+        <form onSubmit={handleSave} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="research-email">Contact Email Address</Label>

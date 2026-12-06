@@ -1,0 +1,65 @@
+import { cookies } from "next/headers";
+import { DEMO_USER_ID } from "@/data";
+import {
+  createServerSupabaseClient,
+  isSupabaseConfigured,
+} from "@/lib/database/supabase-client";
+import type { AuthUser } from "@/types";
+
+export const DEMO_SESSION_COOKIE = "foundrreach_demo_session";
+
+interface DemoSessionPayload {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+}
+
+export async function getServerAuthUser(): Promise<AuthUser | null> {
+  const cookieStore = await cookies();
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createServerSupabaseClient(cookieStore);
+    if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        return {
+          id: user.id,
+          email: user.email || "",
+          name:
+            (user.user_metadata?.full_name as string | undefined) ||
+            user.email?.split("@")[0] ||
+            "FoundrReach User",
+          mode: "supabase",
+          createdAt: user.created_at,
+        };
+      }
+    }
+  }
+
+  const demoRaw = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
+  if (!demoRaw) return null;
+
+  try {
+    const parsed = JSON.parse(decodeURIComponent(demoRaw)) as DemoSessionPayload;
+    if (parsed && parsed.email) {
+      return {
+        id: parsed.id || DEMO_USER_ID,
+        email: parsed.email,
+        name: parsed.name || "Demo Applicant",
+        mode: "demo",
+        createdAt: parsed.createdAt || new Date().toISOString(),
+      };
+    }
+  } catch {
+    // Ignore malformed cookie
+  }
+
+  return null;
+}
+
+export function serializeDemoSessionCookie(payload: DemoSessionPayload): string {
+  return encodeURIComponent(JSON.stringify(payload));
+}

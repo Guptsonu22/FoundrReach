@@ -1,0 +1,704 @@
+import { cookies } from "next/headers";
+import {
+  DEFAULT_APP_SETTINGS,
+  DEMO_USER_ID,
+  SAMPLE_DEMO_PROFILE,
+  SEED_FOUNDERS,
+  SEED_STARTUPS,
+} from "@/data";
+import { getServerAuthUser } from "@/lib/auth/session";
+import {
+  getMergedStartupsAndFounders,
+  readDemoStore,
+  writeDemoStore,
+} from "@/lib/database/demo-store";
+import {
+  createServerSupabaseClient,
+  isSupabaseConfigured,
+} from "@/lib/database/supabase-client";
+import { createId } from "@/lib/utils";
+import type {
+  AppSettings,
+  EmailDraft,
+  EmailResearchOverride,
+  FounderRecord,
+  OutreachRecord,
+  OutreachStatus,
+  StartupRecord,
+  TestEmailOutboxItem,
+  UserProfile,
+} from "@/types";
+
+async function resolveContext() {
+  const user = await getServerAuthUser();
+  if (user?.mode === "supabase" && isSupabaseConfigured()) {
+    const cookieStore = await cookies();
+    const supabase = await createServerSupabaseClient(cookieStore);
+    if (supabase) {
+      return { mode: "supabase" as const, user, supabase };
+    }
+  }
+  return { mode: "demo" as const, user, supabase: null };
+}
+
+export async function getDirectoryData(): Promise<{
+  startups: StartupRecord[];
+  founders: FounderRecord[];
+  mode: "supabase" | "demo";
+}> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const [{ data: dbStartups }, { data: dbFounders }, { data: researchRows }] =
+      await Promise.all([
+        ctx.supabase.from("startups").select("*"),
+        ctx.supabase.from("founders").select("*"),
+        ctx.supabase
+          .from("founder_email_research")
+          .select("*")
+          .eq("user_id", ctx.user.id),
+      ]);
+
+    const startups: StartupRecord[] =
+      dbStartups && dbStartups.length > 0
+        ? dbStartups.map((row) => ({
+            id: row.id,
+            slug: row.slug,
+            name: row.name,
+            officialWebsite: row.official_website,
+            industry: row.industry,
+            subSector: row.sub_sector ?? "",
+            headquarters: row.headquarters,
+            indiaHub: row.india_hub ?? "",
+            description: row.description,
+            stage: row.stage,
+            fundingSummary: row.funding_summary ?? "",
+            technologies: row.technologies ?? [],
+            hiringRelevance: row.hiring_relevance ?? "",
+            careersUrl: row.careers_url,
+            publicContactEmail: row.public_contact_email,
+            sourceUrls: row.source_urls ?? [],
+            dataLastChecked: row.data_last_checked,
+            dataConfidence: row.data_confidence,
+            isSampleSeed: row.is_sample_seed,
+          }))
+        : SEED_STARTUPS;
+
+    const researchMap = new Map(
+      (researchRows ?? []).map((r) => [r.founder_id, r])
+    );
+
+    const baseFounders: FounderRecord[] =
+      dbFounders && dbFounders.length > 0
+        ? dbFounders.map((row) => ({
+            id: row.id,
+            startupId: row.startup_id,
+            fullName: row.full_name,
+            firstName: row.first_name,
+            role: row.role,
+            publicProfileUrl: row.public_profile_url,
+            profileAvailability: row.profile_availability,
+            educationSummary: row.education_summary ?? "",
+            priorCompanies: row.prior_companies ?? [],
+            backgroundSummary: row.background_summary ?? "",
+            domainFocus: row.domain_focus ?? [],
+            publicEmail: row.public_email,
+            emailAvailability: row.email_availability,
+            emailVerificationStatus: row.email_verification_status,
+            emailDiscoveryMethod: row.email_discovery_method,
+            emailSourceUrl: row.email_source_url,
+            mxRecordsSummary: row.mx_records_summary,
+            sourceUrls: row.source_urls ?? [],
+            dataLastChecked: row.data_last_checked,
+            dataConfidence: row.data_confidence,
+            isCustom: row.is_custom,
+          }))
+        : SEED_FOUNDERS;
+
+    const founders = baseFounders.map((f) => {
+      const ov = researchMap.get(f.id);
+      if (!ov) return f;
+      return {
+        ...f,
+        publicEmail: ov.email,
+        emailAvailability: "User Researched" as const,
+        emailVerificationStatus: ov.verification_status,
+        emailDiscoveryMethod: ov.discovery_method,
+        emailSourceUrl: ov.source_url,
+        mxRecordsSummary: ov.mx_records_summary ?? f.mxRecordsSummary,
+      };
+    });
+
+    return { startups, founders, mode: "supabase" };
+  }
+
+  const demo = getMergedStartupsAndFounders();
+  return { ...demo, mode: "demo" };
+}
+
+export async function getUserProfileRecord(): Promise<{
+  profile: UserProfile;
+  mode: "supabase" | "demo";
+}> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data } = await ctx.supabase
+      .from("user_profiles")
+      .select("*")
+      .eq("user_id", ctx.user.id)
+      .maybeSingle();
+
+    if (data) {
+      return {
+        mode: "supabase",
+        profile: {
+          id: data.id,
+          userId: data.user_id,
+          fullName: data.full_name,
+          email: data.email,
+          headline: data.headline,
+          education: data.education ?? [],
+          university: data.university,
+          graduationYear: data.graduation_year,
+          yearsOfExperience: Number(data.years_of_experience ?? 0),
+          experience: data.experience ?? [],
+          previousCompanies: data.previous_companies ?? [],
+          skills: data.skills ?? [],
+          technologies: data.technologies ?? [],
+          projects: data.projects ?? [],
+          preferredRoles: data.preferred_roles ?? [],
+          preferredLocations: data.preferred_locations ?? [],
+          preferredStages: data.preferred_stages ?? [],
+          interests: data.interests ?? [],
+          careerGoals: data.career_goals,
+          resumeFileName: data.resume_file_name,
+          resumeParsedAt: data.resume_parsed_at,
+          updatedAt: data.updated_at,
+        },
+      };
+    }
+
+    return {
+      mode: "supabase",
+      profile: {
+        ...SAMPLE_DEMO_PROFILE,
+        id: createId("prof"),
+        userId: ctx.user.id,
+        fullName: ctx.user.name,
+        email: ctx.user.email,
+        headline: "",
+        education: [],
+        university: "",
+        graduationYear: "",
+        yearsOfExperience: 0,
+        experience: [],
+        previousCompanies: [],
+        skills: [],
+        technologies: [],
+        projects: [],
+        preferredRoles: [],
+        preferredLocations: [],
+        preferredStages: [],
+        interests: [],
+        careerGoals: "",
+      },
+    };
+  }
+
+  const store = readDemoStore();
+  return { profile: store.profile, mode: "demo" };
+}
+
+export async function saveUserProfileRecord(
+  input: Partial<UserProfile>
+): Promise<{ profile: UserProfile; mode: "supabase" | "demo" }> {
+  const ctx = await resolveContext();
+  const now = new Date().toISOString();
+
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { profile: current } = await getUserProfileRecord();
+    const merged: UserProfile = {
+      ...current,
+      ...input,
+      userId: ctx.user.id,
+      updatedAt: now,
+    };
+
+    const { data, error } = await ctx.supabase
+      .from("user_profiles")
+      .upsert(
+        {
+          user_id: ctx.user.id,
+          full_name: merged.fullName,
+          email: merged.email,
+          headline: merged.headline,
+          education: merged.education,
+          university: merged.university,
+          graduation_year: merged.graduationYear,
+          years_of_experience: merged.yearsOfExperience,
+          experience: merged.experience,
+          previous_companies: merged.previousCompanies,
+          skills: merged.skills,
+          technologies: merged.technologies,
+          projects: merged.projects,
+          preferred_roles: merged.preferredRoles,
+          preferred_locations: merged.preferredLocations,
+          preferred_stages: merged.preferredStages,
+          interests: merged.interests,
+          career_goals: merged.careerGoals,
+          resume_file_name: merged.resumeFileName ?? null,
+          resume_parsed_at: merged.resumeParsedAt ?? null,
+          updated_at: now,
+        },
+        { onConflict: "user_id" }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return {
+      mode: "supabase",
+      profile: {
+        ...merged,
+        id: data.id,
+      },
+    };
+  }
+
+  const store = readDemoStore();
+  const nextProfile: UserProfile = {
+    ...store.profile,
+    ...input,
+    userId: DEMO_USER_ID,
+    updatedAt: now,
+  };
+  writeDemoStore({ ...store, profile: nextProfile });
+  return { profile: nextProfile, mode: "demo" };
+}
+
+export async function getUserSettingsRecord(): Promise<AppSettings> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data } = await ctx.supabase
+      .from("user_settings")
+      .select("*")
+      .eq("user_id", ctx.user.id)
+      .maybeSingle();
+
+    if (data) {
+      return {
+        matchingWeights: data.matching_weights ?? DEFAULT_APP_SETTINGS.matchingWeights,
+        defaultEmailTone: data.default_email_tone ?? "Professional",
+        preferredWordTarget: data.preferred_word_target ?? 115,
+        enableLocalEmbeddings: data.enable_local_embeddings ?? true,
+      };
+    }
+    return { ...DEFAULT_APP_SETTINGS };
+  }
+
+  return readDemoStore().settings;
+}
+
+export async function saveUserSettingsRecord(
+  input: Partial<AppSettings>
+): Promise<AppSettings> {
+  const ctx = await resolveContext();
+  const current = await getUserSettingsRecord();
+  const next: AppSettings = {
+    ...current,
+    ...input,
+    matchingWeights: {
+      ...current.matchingWeights,
+      ...(input.matchingWeights ?? {}),
+    },
+  };
+
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase.from("user_settings").upsert(
+      {
+        user_id: ctx.user.id,
+        matching_weights: next.matchingWeights,
+        default_email_tone: next.defaultEmailTone,
+        preferred_word_target: next.preferredWordTarget,
+        enable_local_embeddings: next.enableLocalEmbeddings,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" }
+    );
+    if (error) throw new Error(error.message);
+    return next;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({ ...store, settings: next });
+  return next;
+}
+
+export async function getDraftsList(): Promise<EmailDraft[]> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data } = await ctx.supabase
+      .from("email_drafts")
+      .select("*")
+      .eq("user_id", ctx.user.id)
+      .order("updated_at", { ascending: false });
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      founderId: row.founder_id,
+      startupId: row.startup_id,
+      tone: row.tone,
+      subject: row.subject,
+      body: row.body,
+      wordCount: row.word_count,
+      factsUsed: row.facts_used ?? [],
+      warnings: row.warnings ?? [],
+      isFallback: row.is_fallback,
+      status: row.status,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
+  }
+
+  return readDemoStore().drafts;
+}
+
+export async function saveDraftRecord(draft: EmailDraft): Promise<EmailDraft> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase.from("email_drafts").upsert(
+      {
+        id: draft.id,
+        user_id: ctx.user.id,
+        founder_id: draft.founderId,
+        startup_id: draft.startupId,
+        tone: draft.tone,
+        subject: draft.subject,
+        body: draft.body,
+        word_count: draft.wordCount,
+        facts_used: draft.factsUsed,
+        warnings: draft.warnings,
+        is_fallback: draft.isFallback,
+        status: draft.status,
+        created_at: draft.createdAt,
+        updated_at: draft.updatedAt,
+      },
+      { onConflict: "id" }
+    );
+    if (error) throw new Error(error.message);
+    return draft;
+  }
+
+  const store = readDemoStore();
+  const idx = store.drafts.findIndex((d) => d.id === draft.id);
+  const nextDrafts = [...store.drafts];
+  if (idx >= 0) nextDrafts[idx] = draft;
+  else nextDrafts.unshift(draft);
+  writeDemoStore({ ...store, drafts: nextDrafts });
+  return draft;
+}
+
+export async function deleteDraftRecord(draftId: string): Promise<void> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase
+      .from("email_drafts")
+      .delete()
+      .eq("id", draftId)
+      .eq("user_id", ctx.user.id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({
+    ...store,
+    drafts: store.drafts.filter((d) => d.id !== draftId),
+  });
+}
+
+export async function getOutboxList(): Promise<TestEmailOutboxItem[]> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data } = await ctx.supabase
+      .from("test_email_outbox")
+      .select("*")
+      .eq("user_id", ctx.user.id)
+      .order("sent_at", { ascending: false });
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      draftId: row.draft_id,
+      founderId: row.founder_id,
+      founderName: row.founder_name,
+      startupName: row.startup_name,
+      to: row.recipient_email,
+      subject: row.subject,
+      body: row.body,
+      deliveryMode: row.delivery_mode,
+      status: row.status,
+      messageId: row.message_id,
+      safetyNote: row.safety_note,
+      sentAt: row.sent_at,
+    }));
+  }
+
+  return readDemoStore().outbox;
+}
+
+export async function appendOutboxRecord(
+  item: TestEmailOutboxItem
+): Promise<TestEmailOutboxItem> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase.from("test_email_outbox").insert({
+      id: item.id,
+      user_id: ctx.user.id,
+      draft_id: item.draftId ?? null,
+      founder_id: item.founderId,
+      founder_name: item.founderName,
+      startup_name: item.startupName,
+      recipient_email: item.to,
+      subject: item.subject,
+      body: item.body,
+      delivery_mode: item.deliveryMode,
+      status: item.status,
+      message_id: item.messageId ?? null,
+      safety_note: item.safetyNote,
+      sent_at: item.sentAt,
+    });
+    if (error) throw new Error(error.message);
+    return item;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({ ...store, outbox: [item, ...store.outbox] });
+  return item;
+}
+
+export async function getOutreachList(): Promise<OutreachRecord[]> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data } = await ctx.supabase
+      .from("outreach_records")
+      .select("*")
+      .eq("user_id", ctx.user.id)
+      .order("updated_at", { ascending: false });
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      founderId: row.founder_id,
+      startupId: row.startup_id,
+      status: row.status,
+      notes: row.notes ?? "",
+      nextFollowUpDate: row.next_follow_up_date,
+      activeDraftId: row.active_draft_id,
+      timeline: row.timeline ?? [],
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }));
+  }
+
+  return readDemoStore().outreach;
+}
+
+export async function upsertOutreachRecord(params: {
+  founderId: string;
+  startupId: string;
+  status: OutreachStatus;
+  notes?: string;
+  nextFollowUpDate?: string | null;
+  activeDraftId?: string | null;
+  eventDescription?: string;
+  eventType?: OutreachRecord["timeline"][number]["type"];
+}): Promise<OutreachRecord> {
+  const ctx = await resolveContext();
+  const now = new Date().toISOString();
+  const existingList = await getOutreachList();
+  const existing = existingList.find((r) => r.founderId === params.founderId);
+
+  const event = {
+    id: createId("evt"),
+    type: params.eventType ?? (existing ? "status_changed" : "saved"),
+    description:
+      params.eventDescription ??
+      (existing
+        ? `Updated status to "${params.status}"`
+        : `Added founder to outreach tracker (${params.status})`),
+    timestamp: now,
+  };
+
+  const nextRecord: OutreachRecord = existing
+    ? {
+        ...existing,
+        status: params.status,
+        notes: params.notes ?? existing.notes,
+        nextFollowUpDate:
+          params.nextFollowUpDate !== undefined
+            ? params.nextFollowUpDate
+            : existing.nextFollowUpDate,
+        activeDraftId:
+          params.activeDraftId !== undefined
+            ? params.activeDraftId
+            : existing.activeDraftId,
+        timeline: [event, ...existing.timeline],
+        updatedAt: now,
+      }
+    : {
+        id: createId("out"),
+        founderId: params.founderId,
+        startupId: params.startupId,
+        status: params.status,
+        notes: params.notes ?? "",
+        nextFollowUpDate: params.nextFollowUpDate ?? null,
+        activeDraftId: params.activeDraftId ?? null,
+        timeline: [event],
+        createdAt: now,
+        updatedAt: now,
+      };
+
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase.from("outreach_records").upsert(
+      {
+        id: nextRecord.id,
+        user_id: ctx.user.id,
+        founder_id: nextRecord.founderId,
+        startup_id: nextRecord.startupId,
+        status: nextRecord.status,
+        notes: nextRecord.notes,
+        next_follow_up_date: nextRecord.nextFollowUpDate ?? null,
+        active_draft_id: nextRecord.activeDraftId ?? null,
+        timeline: nextRecord.timeline,
+        created_at: nextRecord.createdAt,
+        updated_at: nextRecord.updatedAt,
+      },
+      { onConflict: "user_id,founder_id" }
+    );
+    if (error) throw new Error(error.message);
+    return nextRecord;
+  }
+
+  const store = readDemoStore();
+  const filtered = store.outreach.filter((r) => r.founderId !== params.founderId);
+  writeDemoStore({ ...store, outreach: [nextRecord, ...filtered] });
+  return nextRecord;
+}
+
+export async function deleteOutreachRecord(founderId: string): Promise<void> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase
+      .from("outreach_records")
+      .delete()
+      .eq("founder_id", founderId)
+      .eq("user_id", ctx.user.id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({
+    ...store,
+    outreach: store.outreach.filter((r) => r.founderId !== founderId),
+  });
+}
+
+export async function saveEmailResearchOverride(
+  override: EmailResearchOverride
+): Promise<EmailResearchOverride> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error } = await ctx.supabase.from("founder_email_research").upsert(
+      {
+        user_id: ctx.user.id,
+        founder_id: override.founderId,
+        email: override.email,
+        source_url: override.sourceUrl,
+        discovery_method: override.discoveryMethod,
+        verification_status: override.verificationStatus,
+        mx_records_summary: override.mxRecordsSummary ?? null,
+        updated_at: override.updatedAt,
+      },
+      { onConflict: "user_id,founder_id" }
+    );
+    if (error) throw new Error(error.message);
+    return override;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({
+    ...store,
+    emailResearch: {
+      ...store.emailResearch,
+      [override.founderId]: override,
+    },
+  });
+  return override;
+}
+
+export async function createCustomStartupAndFounder(params: {
+  startup: StartupRecord;
+  founder: FounderRecord;
+}): Promise<void> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { error: stErr } = await ctx.supabase.from("startups").insert({
+      id: params.startup.id,
+      slug: params.startup.slug,
+      name: params.startup.name,
+      official_website: params.startup.officialWebsite,
+      industry: params.startup.industry,
+      sub_sector: params.startup.subSector,
+      headquarters: params.startup.headquarters,
+      india_hub: params.startup.indiaHub,
+      description: params.startup.description,
+      stage: params.startup.stage,
+      funding_summary: params.startup.fundingSummary,
+      technologies: params.startup.technologies,
+      hiring_relevance: params.startup.hiringRelevance,
+      careers_url: params.startup.careersUrl ?? null,
+      public_contact_email: params.startup.publicContactEmail ?? null,
+      source_urls: params.startup.sourceUrls,
+      data_last_checked: params.startup.dataLastChecked,
+      data_confidence: params.startup.dataConfidence,
+      is_sample_seed: false,
+      created_by: ctx.user.id,
+    });
+    if (stErr) throw new Error(stErr.message);
+
+    const { error: fnErr } = await ctx.supabase.from("founders").insert({
+      id: params.founder.id,
+      startup_id: params.founder.startupId,
+      full_name: params.founder.fullName,
+      first_name: params.founder.firstName,
+      role: params.founder.role,
+      public_profile_url: params.founder.publicProfileUrl ?? null,
+      profile_availability: params.founder.profileAvailability,
+      education_summary: params.founder.educationSummary,
+      prior_companies: params.founder.priorCompanies,
+      background_summary: params.founder.backgroundSummary,
+      domain_focus: params.founder.domainFocus,
+      public_email: params.founder.publicEmail ?? null,
+      email_availability: params.founder.emailAvailability,
+      email_verification_status: params.founder.emailVerificationStatus,
+      email_discovery_method: params.founder.emailDiscoveryMethod,
+      email_source_url: params.founder.emailSourceUrl ?? null,
+      source_urls: params.founder.sourceUrls,
+      data_last_checked: params.founder.dataLastChecked,
+      data_confidence: params.founder.dataConfidence,
+      is_custom: true,
+      created_by: ctx.user.id,
+    });
+    if (fnErr) throw new Error(fnErr.message);
+    return;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({
+    ...store,
+    customStartups: [params.startup, ...store.customStartups],
+    customFounders: [params.founder, ...store.customFounders],
+  });
+}

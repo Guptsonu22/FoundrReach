@@ -93,7 +93,7 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Build pre-save editable confirmation screen (`features/profile/resume-confirmation-panel.tsx`), profile completion indicator (`lib/validation/profile-completion.ts`, `features/profile/profile-completion-card.tsx`), 3-step onboarding wizard (`app/(app)/onboarding/page.tsx`), and manual profile/experience/role/city editor (`features/profile/profile-editor.tsx`)
 
 ### Phase 4: Startup & Founder Discovery
-- [x] Build startup discovery directory (`app/(app)/startups/page.tsx`) with search, industry, location, stage, technology filters, empty/error states, sourced custom-startup CRUD (`POST` & `DELETE /api/startups`), and dedicated startup detail pages (`app/(app)/startups/[id]/page.tsx`)
+- [x] Build startup discovery directory (`app/(app)/startups/page.tsx`) with search, industry, location, stage, technology filters, empty/error states, sourced custom-startup CRUD (`POST`, `PATCH`, `DELETE /api/startups`), and dedicated startup detail pages (`app/(app)/startups/[id]/page.tsx`)
 - [x] Build founder directory cards (`features/founders/founder-card.tsx`), detail profiles (`app/(app)/founders/[id]/page.tsx`), verified official bio/public profile links, data provenance badges, save/bookmark actions, and non-fabricated bio handling
 
 ### Phase 5: AI Matching Engine & Recommendations

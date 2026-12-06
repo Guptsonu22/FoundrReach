@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DELETE as deleteStartups,
   GET as getStartups,
+  PATCH as patchStartups,
   POST as postStartups,
 } from "@/app/api/startups/route";
 import {
@@ -148,6 +149,37 @@ describe("Phase 4: Startup/Founder Discovery Filters, Provenance & CRUD API", ()
       "Kaveri Compute"
     );
 
+    // Seed startups cannot be updated or deleted
+    const seedPatch = await patchStartups(
+      new Request("http://localhost:3000/api/startups", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: "st_sarvam_ai", stage: "Series C" }),
+      })
+    );
+    expect(seedPatch.status).toBe(403);
+
+    // Update custom startup & primary founder via PATCH
+    const customPatch = await patchStartups(
+      new Request("http://localhost:3000/api/startups", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: createdJson.startup.id,
+          stage: "Series A",
+          technologies: ["Rust", "TypeScript", "Wasm"],
+          description:
+            "Updated microVM developer sandboxes for fast agent and CI verification workflows.",
+        }),
+      })
+    );
+    expect(customPatch.status).toBe(200);
+    const patchedJson = await customPatch.json();
+    expect(patchedJson.startup.stage).toBe("Series A");
+    expect(patchedJson.startup.technologies).toContain("Wasm");
+    // Unedited empty bio stays blank rather than synthesized
+    expect(patchedJson.founder.backgroundSummary).toBe("");
+
     // Seed startups cannot be deleted
     const seedDelete = await deleteStartups(
       new Request("http://localhost:3000/api/startups?id=st_sarvam_ai", {
@@ -176,10 +208,19 @@ describe("Phase 4: Startup/Founder Discovery Filters, Provenance & CRUD API", ()
     const afterDeleteJson = await afterDeleteRes.json();
     expect(afterDeleteJson.startups).toEqual([]);
 
-    // Enforces 401 on DELETE when Supabase live mode is configured
+    // Enforces 401 on PATCH and DELETE when Supabase live mode is configured
     delete process.env.NEXT_PUBLIC_APP_MODE;
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+    const livePatch = await patchStartups(
+      new Request("http://localhost:3000/api/startups", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: createdJson.startup.id, stage: "Series A" }),
+      })
+    );
+    expect(livePatch.status).toBe(401);
+
     const liveDelete = await deleteStartups(
       new Request(
         `http://localhost:3000/api/startups?id=${createdJson.startup.id}`,

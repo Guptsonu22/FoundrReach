@@ -25,6 +25,7 @@ const mockState: {
   deleteOutreach: ReturnType<typeof vi.fn>;
   addCustomStartup: ReturnType<typeof vi.fn>;
   deleteCustomStartup: ReturnType<typeof vi.fn>;
+  updateCustomStartup: ReturnType<typeof vi.fn>;
   saveEmailResearch: ReturnType<typeof vi.fn>;
 } = {
   loading: false,
@@ -38,6 +39,7 @@ const mockState: {
   deleteOutreach: vi.fn(),
   addCustomStartup: vi.fn(),
   deleteCustomStartup: vi.fn(),
+  updateCustomStartup: vi.fn(),
   saveEmailResearch: vi.fn(),
 };
 
@@ -170,6 +172,7 @@ beforeEach(() => {
   mockState.deleteOutreach = vi.fn().mockResolvedValue(true);
   mockState.addCustomStartup = vi.fn().mockResolvedValue(true);
   mockState.deleteCustomStartup = vi.fn().mockResolvedValue(true);
+  mockState.updateCustomStartup = vi.fn().mockResolvedValue(true);
   mockState.saveEmailResearch = vi.fn().mockResolvedValue(true);
   mockPush.mockReset();
 });
@@ -179,10 +182,16 @@ afterEach(() => {
 });
 
 describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenance & States", () => {
-  it("renders Startup Directory with search, industry, location, stage, tech filters, empty state, and error retry", async () => {
+  it("renders Startup Directory loading/error/empty states, all 5 filters, links, add modal, and delete confirmation", async () => {
+    // Loading state check
+    mockState.loading = true;
+    const { container, rerender } = render(<StartupsDiscoveryPage />);
+    expect(container.querySelector(".animate-pulse")).toBeInTheDocument();
+
     // Error state check
+    mockState.loading = false;
     mockState.error = "Database connection offline";
-    const { rerender } = render(<StartupsDiscoveryPage />);
+    rerender(<StartupsDiscoveryPage />);
     expect(screen.getByText("Unable to load startup directory")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Retry loading startups/i }));
     expect(mockState.refreshAll).toHaveBeenCalledTimes(1);
@@ -196,18 +205,31 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
     expect(screen.getByText("Custom Sparse Labs")).toBeInTheDocument();
 
     // Links to startup detail pages exist
-    const composioLink = screen.getByRole("link", { name: "Composio" });
-    expect(composioLink).toHaveAttribute("href", "/startups/st_composio");
+    expect(screen.getByRole("link", { name: "Composio" })).toHaveAttribute(
+      "href",
+      "/startups/st_composio"
+    );
+
+    // Industry filter (Artificial Intelligence -> Sarvam AI)
+    fireEvent.click(screen.getByLabelText("Filter startups by industry"));
+    fireEvent.click(screen.getByRole("option", { name: "Artificial Intelligence" }));
+    expect(screen.getByText("Sarvam AI")).toBeInTheDocument();
+    expect(screen.queryByText("Composio")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
+
+    // Location filter (Pune -> Custom Sparse Labs)
+    fireEvent.click(screen.getByLabelText("Filter startups by location"));
+    fireEvent.click(screen.getByRole("option", { name: "Pune" }));
+    expect(screen.getByText("Custom Sparse Labs")).toBeInTheDocument();
+    expect(screen.queryByText("Composio")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
 
     // Stage filter (Series A -> only Composio)
     fireEvent.click(screen.getByLabelText("Filter startups by stage"));
     fireEvent.click(screen.getByRole("option", { name: "Series A" }));
     expect(screen.getByText("Composio")).toBeInTheDocument();
     expect(screen.queryByText("Sarvam AI")).not.toBeInTheDocument();
-
-    // Clear filters brings back everything
     fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
-    expect(screen.getByText("Sarvam AI")).toBeInTheDocument();
 
     // Technology filter (Haskell -> only Hasura)
     fireEvent.click(screen.getByLabelText("Filter startups by technology"));
@@ -223,6 +245,40 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
     fireEvent.click(screen.getByRole("button", { name: /Reset all filters/i }));
     expect(screen.getByText("Custom Sparse Labs")).toBeInTheDocument();
 
+    // Open Add Researched Startup dialog, verify validation alert, then valid submit
+    fireEvent.click(screen.getByRole("button", { name: /Add Researched Startup/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save Startup & Founder/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Startup name and founder full name are required."
+    );
+    expect(mockState.addCustomStartup).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Startup Name *"), {
+      target: { value: "Indus Compute" },
+    });
+    fireEvent.change(screen.getByLabelText("Official Website *"), {
+      target: { value: "https://induscompute.example.in" },
+    });
+    fireEvent.change(screen.getByLabelText("Verification Source URL *"), {
+      target: { value: "https://induscompute.example.in/about" },
+    });
+    fireEvent.change(screen.getByLabelText("Verified Description *"), {
+      target: { value: "Deterministic cloud execution nodes engineered in Pune." },
+    });
+    fireEvent.change(screen.getByLabelText("Founder Full Name *"), {
+      target: { value: "Rohan Deshpande" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save Startup & Founder/i }));
+    await waitFor(() => {
+      expect(mockState.addCustomStartup).toHaveBeenCalledWith(
+        expect.objectContaining({
+          startupName: "Indus Compute",
+          founderName: "Rohan Deshpande",
+          founderBackground: "",
+        })
+      );
+    });
+
     // Custom startup deletion confirm dialog
     fireEvent.click(screen.getByLabelText("Delete Custom Sparse Labs"));
     expect(
@@ -234,7 +290,7 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
     });
   });
 
-  it("renders Startup Detail Page with provenance, source links, bookmarking, custom delete, and missing state", async () => {
+  it("renders Startup Detail Page with provenance, source links, bookmarking, custom edit/delete, and missing/error states", async () => {
     mockUseParams.mockReturnValue({ id: "st_custom_999" });
     const { rerender } = render(<StartupDetailPage />);
 
@@ -249,6 +305,14 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
       screen.getAllByText("customsparse.example.in/about").length
     ).toBeGreaterThanOrEqual(2);
 
+    // Navigation links exist
+    expect(
+      screen.getByRole("link", { name: /Back to Startup Directory/i })
+    ).toHaveAttribute("href", "/startups");
+    expect(
+      screen.getByRole("link", { name: /Founder Profile/i })
+    ).toHaveAttribute("href", "/founders/fnd_custom_999");
+
     // Bookmark founder inside startup detail page
     fireEvent.click(screen.getByLabelText("Save Nikhil Deshmukh"));
     expect(mockState.upsertOutreach).toHaveBeenCalledWith({
@@ -257,18 +321,81 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
       status: "Saved",
     });
 
+    // Edit Custom Startup modal updates via updateCustomStartup
+    fireEvent.click(screen.getByRole("button", { name: /Edit Custom Startup/i }));
+    fireEvent.change(screen.getByLabelText("Stage *"), {
+      target: { value: "Seed" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save Changes/i }));
+    await waitFor(() => {
+      expect(mockState.updateCustomStartup).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "st_custom_999",
+          stage: "Seed",
+        })
+      );
+    });
+
+    // Error state check
+    mockState.error = "Failed to load";
+    rerender(<StartupDetailPage />);
+    expect(screen.getByText("Unable to load startup details")).toBeInTheDocument();
+
     // Missing startup ID shows EmptyState
+    mockState.error = null;
     mockUseParams.mockReturnValue({ id: "st_missing" });
     rerender(<StartupDetailPage />);
     expect(screen.getByText("Startup not found")).toBeInTheDocument();
   });
 
-  it("renders Founder Directory filters including Saved/Email toggles, verification badges, and links", () => {
-    render(<FoundersDirectoryPage />);
+  it("renders Founder Directory filters across all 5 dimensions, toggles, fallback without matches, empty and error states", () => {
+    // Error retry state check
+    mockState.error = "Directory unavailable";
+    const { rerender } = render(<FoundersDirectoryPage />);
+    expect(screen.getByText("Unable to load founder directory")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Retry loading founders/i }));
+    expect(mockState.refreshAll).toHaveBeenCalledTimes(1);
 
+    // Fallback check when matches array is empty while founders/startups exist
+    mockState.error = null;
+    const savedMatches = mockState.matches;
+    mockState.matches = [];
+    rerender(<FoundersDirectoryPage />);
     expect(screen.getByText("Soham Ganatra")).toBeInTheDocument();
+    mockState.matches = savedMatches;
+    rerender(<FoundersDirectoryPage />);
+
     expect(screen.getByText("Dr. Vivek Raghavan")).toBeInTheDocument();
     expect(screen.getAllByText("Official Bio").length).toBeGreaterThanOrEqual(1);
+
+    // Search query filter
+    fireEvent.change(screen.getByLabelText("Search founders or startups"), {
+      target: { value: "Tanmai" },
+    });
+    expect(screen.getByText("Tanmai Gopal")).toBeInTheDocument();
+    expect(screen.queryByText("Soham Ganatra")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
+
+    // Industry + Stage + Location + Tech filters
+    fireEvent.click(screen.getByLabelText("Filter by industry"));
+    fireEvent.click(screen.getByRole("option", { name: "Developer Tools" }));
+    expect(screen.getByText("Tanmai Gopal")).toBeInTheDocument();
+    expect(screen.queryByText("Dr. Vivek Raghavan")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Filter by stage"));
+    fireEvent.click(screen.getByRole("option", { name: "Series C" }));
+    expect(screen.getByText("Tanmai Gopal")).toBeInTheDocument();
+    expect(screen.queryByText("Nikhil Deshmukh")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Filter by location"));
+    fireEvent.click(screen.getByRole("option", { name: "Bengaluru" }));
+    expect(screen.getByText("Tanmai Gopal")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Filter by technology"));
+    fireEvent.click(screen.getByRole("option", { name: "Rust" }));
+    expect(screen.getByText("Tanmai Gopal")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
 
     // Toggle "Saved only" shows only Soham Ganatra
     fireEvent.click(screen.getByRole("button", { name: /Saved only/i }));
@@ -282,6 +409,14 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
     );
     expect(screen.getByText("Soham Ganatra")).toBeInTheDocument();
     expect(screen.queryByText("Nikhil Deshmukh")).not.toBeInTheDocument();
+
+    // Combination yielding zero shows EmptyState + Reset
+    fireEvent.change(screen.getByLabelText("Search founders or startups"), {
+      target: { value: "no-founder-xyz" },
+    });
+    expect(screen.getByText("No founders match these filters")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Reset all filters/i }));
+    expect(screen.getByText("Nikhil Deshmukh")).toBeInTheDocument();
   });
 
   it("renders FounderCard with Startup Detail link, public profile indicator, and honest empty bio on FounderDetailPage", () => {
@@ -312,5 +447,10 @@ describe("Phase 4 UI: Startup & Founder Discovery, Detail Pages, Links, Provenan
     expect(
       screen.getByRole("link", { name: /Custom Sparse Labs/i })
     ).toHaveAttribute("href", "/startups/st_custom_999");
+
+    // Not found state
+    mockUseParams.mockReturnValue({ id: "fnd_nonexistent" });
+    rerender(<FounderDetailPage />);
+    expect(screen.getByText("Founder not found")).toBeInTheDocument();
   });
 });

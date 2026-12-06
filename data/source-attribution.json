@@ -52,7 +52,7 @@
         "founderId": "fnd_soham_ganatra",
         "fullName": "Soham Ganatra",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://composio.dev",
         "sourceUrls": [
           "https://composio.dev",
           "https://composio.dev/contact"
@@ -63,7 +63,7 @@
         "founderId": "fnd_karan_vaidya",
         "fullName": "Karan Vaidya",
         "role": "Co-Founder & CTO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://composio.dev",
         "sourceUrls": [
           "https://composio.dev"
         ],
@@ -123,7 +123,7 @@
         "founderId": "fnd_vimal_rathore",
         "fullName": "Vimal Singh Rathore",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://superkalam.com",
         "sourceUrls": [
           "https://superkalam.com",
           "https://www.ycombinator.com/companies"
@@ -134,7 +134,7 @@
         "founderId": "fnd_aseem_gupta",
         "fullName": "Aseem Gupta",
         "role": "Co-Founder & CTO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://superkalam.com",
         "sourceUrls": [
           "https://superkalam.com",
           "https://www.ycombinator.com/companies"
@@ -203,7 +203,7 @@
         "founderId": "fnd_aniket_behera",
         "fullName": "Aniket Behera",
         "role": "Co-Founder & COO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.100ms.live",
         "sourceUrls": [
           "https://www.100ms.live"
         ],
@@ -251,7 +251,7 @@
         "founderId": "fnd_girish_redekar",
         "fullName": "Girish Redekar",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://sprinto.com",
         "sourceUrls": [
           "https://sprinto.com"
         ],
@@ -319,7 +319,7 @@
         "founderId": "fnd_prukalpa_sankar",
         "fullName": "Prukalpa Sankar",
         "role": "Co-Founder & Co-CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://atlan.com",
         "sourceUrls": [
           "https://atlan.com"
         ],
@@ -329,7 +329,7 @@
         "founderId": "fnd_varun_banka",
         "fullName": "Varun Banka",
         "role": "Co-Founder & Co-CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://atlan.com",
         "sourceUrls": [
           "https://atlan.com"
         ],
@@ -353,7 +353,7 @@
         "founderId": "fnd_tanmai_gopal",
         "fullName": "Tanmai Gopal",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://hasura.io",
         "sourceUrls": [
           "https://hasura.io"
         ],
@@ -387,7 +387,7 @@
         "founderId": "fnd_abhinav_asthana",
         "fullName": "Abhinav Asthana",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.postman.com",
         "sourceUrls": [
           "https://www.postman.com"
         ],
@@ -421,7 +421,7 @@
         "founderId": "fnd_ritesh_arora",
         "fullName": "Ritesh Arora",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.browserstack.com",
         "sourceUrls": [
           "https://www.browserstack.com"
         ],
@@ -431,7 +431,7 @@
         "founderId": "fnd_nakul_aggarwal",
         "fullName": "Nakul Aggarwal",
         "role": "Co-Founder & CTO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.browserstack.com",
         "sourceUrls": [
           "https://www.browserstack.com"
         ],
@@ -455,7 +455,7 @@
         "founderId": "fnd_harshil_mathur",
         "fullName": "Harshil Mathur",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://razorpay.com",
         "sourceUrls": [
           "https://razorpay.com"
         ],
@@ -465,7 +465,7 @@
         "founderId": "fnd_shashank_kumar",
         "fullName": "Shashank Kumar",
         "role": "Co-Founder & Managing Director",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://razorpay.com",
         "sourceUrls": [
           "https://razorpay.com"
         ],
@@ -490,7 +490,7 @@
         "founderId": "fnd_nithin_kamath",
         "fullName": "Nithin Kamath",
         "role": "Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://zerodha.com",
         "sourceUrls": [
           "https://zerodha.com",
           "https://careers.zerodha.com/"
@@ -501,7 +501,7 @@
         "founderId": "fnd_kailash_nadh",
         "fullName": "Dr. Kailash Nadh",
         "role": "CTO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://zerodha.com",
         "sourceUrls": [
           "https://zerodha.com",
           "https://careers.zerodha.com/"
@@ -526,7 +526,7 @@
         "founderId": "fnd_lalit_keshre",
         "fullName": "Lalit Keshre",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://groww.in",
         "sourceUrls": [
           "https://groww.in"
         ],
@@ -536,7 +536,7 @@
         "founderId": "fnd_neeraj_singh",
         "fullName": "Neeraj Singh",
         "role": "Co-Founder & CTO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://groww.in",
         "sourceUrls": [
           "https://groww.in"
         ],
@@ -560,7 +560,7 @@
         "founderId": "fnd_sahil_kini",
         "fullName": "Sahil Kini",
         "role": "Co-Founder",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://setu.co",
         "sourceUrls": [
           "https://setu.co"
         ],
@@ -584,7 +584,7 @@
         "founderId": "fnd_vasanth_kamath",
         "fullName": "Vasanth Kamath",
         "role": "Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://smallcase.com",
         "sourceUrls": [
           "https://smallcase.com"
         ],
@@ -632,7 +632,7 @@
         "founderId": "fnd_akash_sinha",
         "fullName": "Akash Sinha",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.cashfree.com",
         "sourceUrls": [
           "https://www.cashfree.com"
         ],
@@ -656,7 +656,7 @@
         "founderId": "fnd_awais_ahmed",
         "fullName": "Awais Ahmed",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.pixxel.space",
         "sourceUrls": [
           "https://www.pixxel.space"
         ],
@@ -666,7 +666,7 @@
         "founderId": "fnd_kshitij_khandelwal",
         "fullName": "Kshitij Khandelwal",
         "role": "Co-Founder & CTO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.pixxel.space",
         "sourceUrls": [
           "https://www.pixxel.space"
         ],
@@ -690,7 +690,7 @@
         "founderId": "fnd_srinath_ravichandran",
         "fullName": "Srinath Ravichandran",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://agnikul.in",
         "sourceUrls": [
           "https://agnikul.in"
         ],
@@ -714,7 +714,7 @@
         "founderId": "fnd_pawan_chandana",
         "fullName": "Pawan Kumar Chandana",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://skyroot.in",
         "sourceUrls": [
           "https://skyroot.in"
         ],
@@ -738,7 +738,7 @@
         "founderId": "fnd_arun_vinayak",
         "fullName": "Arun Vinayak",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.exponent.energy",
         "sourceUrls": [
           "https://www.exponent.energy"
         ],
@@ -762,7 +762,7 @@
         "founderId": "fnd_tarun_mehta",
         "fullName": "Tarun Mehta",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://www.atherenergy.com",
         "sourceUrls": [
           "https://www.atherenergy.com"
         ],
@@ -786,7 +786,7 @@
         "founderId": "fnd_prashant_warier",
         "fullName": "Prashant Warier",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://qure.ai",
         "sourceUrls": [
           "https://qure.ai"
         ],
@@ -796,7 +796,7 @@
         "founderId": "fnd_pooja_rao",
         "fullName": "Dr. Pooja Rao",
         "role": "Co-Founder & Head of R&D",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://qure.ai",
         "sourceUrls": [
           "https://qure.ai"
         ],
@@ -844,7 +844,7 @@
         "founderId": "fnd_sharad_sanghi",
         "fullName": "Sharad Sanghi",
         "role": "Co-Founder & CEO",
-        "publicProfileUrl": null,
+        "publicProfileUrl": "https://neysa.ai",
         "sourceUrls": [
           "https://neysa.ai"
         ],

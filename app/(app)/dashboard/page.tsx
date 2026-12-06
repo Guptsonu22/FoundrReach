@@ -12,13 +12,17 @@ import {
   YAxis,
 } from "recharts";
 import {
+  AlertCircle,
   ArrowRight,
   Bookmark,
   Building2,
   Database,
+  FileEdit,
   FileUp,
   Mail,
+  RefreshCw,
   Send,
+  ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -35,10 +39,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import { computeProfileCompletion } from "@/lib/validation/profile-completion";
 import { formatDateTimeShort } from "@/lib/utils";
+import type { OutreachStatus } from "@/types";
+
+const PIPELINE_STATUSES: { status: OutreachStatus; label: string }[] = [
+  { status: "Saved", label: "Saved" },
+  { status: "Draft", label: "Draft" },
+  { status: "Ready for review", label: "Ready for Review" },
+  { status: "Test sent", label: "Test Sent" },
+  { status: "Follow-up planned", label: "Follow-up Planned" },
+  { status: "Replied", label: "Replied (Manual)" },
+  { status: "Archived", label: "Archived" },
+];
 
 export default function DashboardPage() {
   const {
     loading,
+    error,
     mode,
     startups,
     founders,
@@ -48,14 +64,24 @@ export default function DashboardPage() {
     outbox,
     outreach,
     profile,
+    refreshAll,
   } = useFoundrReach();
+
+  const founderMap = useMemo(
+    () => new Map(founders.map((f) => [f.id, f])),
+    [founders]
+  );
 
   const recommendedCount = useMemo(
     () => matches.filter((m) => m.score.overall >= 50).length,
     [matches]
   );
-  const savedCount = useMemo(
+  const savedFoundersCount = useMemo(
     () => outreach.filter((o) => o.status !== "Archived").length,
+    [outreach]
+  );
+  const manualRepliesCount = useMemo(
+    () => outreach.filter((o) => o.status === "Replied").length,
     [outreach]
   );
 
@@ -95,18 +121,19 @@ export default function DashboardPage() {
         rec.timeline.map((evt) => ({
           ...evt,
           founderId: rec.founderId,
+          founderName: founderMap.get(rec.founderId)?.fullName ?? rec.founderId,
         }))
       )
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
-      .slice(0, 5);
-  }, [outreach]);
+      .slice(0, 8);
+  }, [founderMap, outreach]);
 
   if (loading) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-28 w-full" />
           ))}
         </div>
@@ -118,30 +145,62 @@ export default function DashboardPage() {
     );
   }
 
+  if (error) {
+    return (
+      <Card className="border-red-200 bg-red-50/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-900">
+            <AlertCircle className="h-5 w-5" />
+            Unable to load workspace analytics
+          </CardTitle>
+          <CardDescription className="text-red-800">{error}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" onClick={() => void refreshAll()}>
+            <RefreshCw className="h-4 w-4" />
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const statCards = [
     {
-      label: "Indian Startups",
+      label: "Total Startups",
       value: startups.length,
       icon: Building2,
-      sub: "Verified public records",
+      sub: "Researched records in active DB",
     },
     {
-      label: "Founders Indexed",
+      label: "Total Founders",
       value: founders.length,
       icon: Users,
-      sub: `${recommendedCount} strong matches (50%+)`,
+      sub: "Verified founder profiles",
     },
     {
-      label: "Saved / Tracked",
-      value: savedCount,
+      label: "Recommended Founders",
+      value: recommendedCount,
+      icon: Sparkles,
+      sub: "50%+ overall compatibility score",
+    },
+    {
+      label: "Saved Founders",
+      value: savedFoundersCount,
       icon: Bookmark,
-      sub: `${drafts.length} saved email drafts`,
+      sub: `${manualRepliesCount} manually marked Replied`,
     },
     {
-      label: "Test Emails Logged",
+      label: "Draft Emails",
+      value: drafts.length,
+      icon: FileEdit,
+      sub: `${drafts.filter((d) => d.status === "Ready for review").length} ready for review`,
+    },
+    {
+      label: "Test Sends",
       value: outbox.length,
       icon: Send,
-      sub: `${outreach.reduce((acc, o) => acc + o.timeline.length, 0)} outreach activities`,
+      sub: `${outbox.filter((o) => o.deliveryMode === "smtp").length} SMTP · ${outbox.filter((o) => o.deliveryMode === "simulated").length} simulated`,
     },
   ];
 
@@ -181,8 +240,15 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* KPI Metrics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
+        <span>
+          All dashboard counters reflect live active-provider records only. FoundrReach does not track email delivery, opens, or replies automatically — reply status updates are strictly manual.
+        </span>
+      </div>
+
+      {/* 6 Core Dashboard KPI Metrics */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -204,25 +270,67 @@ export default function DashboardPage() {
         })}
       </div>
 
+      {/* Pipeline Status Strip */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base">Pipeline Stage Distribution</CardTitle>
+            <Link href="/outreach" className="text-xs font-medium text-primary hover:underline">
+              Open Outreach Tracker →
+            </Link>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+            {PIPELINE_STATUSES.map(({ status, label }) => {
+              const count = outreach.filter((o) => o.status === status).length;
+              return (
+                <div
+                  key={status}
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-center"
+                >
+                  <span className="block text-[11px] font-medium text-slate-600">
+                    {label}
+                  </span>
+                  <span className="mt-0.5 block text-xl font-bold tabular-nums text-slate-900">
+                    {count}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Charts */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Match Compatibility Distribution</CardTitle>
+            <CardTitle>Match Distribution</CardTitle>
             <CardDescription>
               Real-time score distribution across {matches.length} Indian startup founders
             </CardDescription>
           </CardHeader>
-          <CardContent className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={matchDistribution}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="range" tick={{ fontSize: 12, fill: "#475569" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
-                <Tooltip />
-                <Bar dataKey="count" name="Founders" fill="#2563EB" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <CardContent className="space-y-3">
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={matchDistribution}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="range" tick={{ fontSize: 12, fill: "#475569" }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#475569" }} />
+                  <Tooltip />
+                  <Bar dataKey="count" name="Founders" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="grid grid-cols-4 gap-2 text-center text-xs">
+              {matchDistribution.map((b) => (
+                <div key={b.range} className="rounded border border-slate-100 bg-slate-50 py-1.5">
+                  <span className="text-slate-500">{b.range}: </span>
+                  <strong className="tabular-nums text-slate-900">{b.count}</strong>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
 
@@ -301,7 +409,7 @@ export default function DashboardPage() {
         <div className="space-y-6 lg:col-span-5">
           <Card>
             <CardHeader>
-              <CardTitle>Recent Outreach Activity</CardTitle>
+              <CardTitle>Recent Activity</CardTitle>
             </CardHeader>
             <CardContent>
               {recentEvents.length === 0 ? (
@@ -315,9 +423,15 @@ export default function DashboardPage() {
                       key={evt.id}
                       className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2 last:border-0"
                     >
-                      <span className="font-medium text-slate-800">
-                        {evt.description}
-                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/founders/${evt.founderId}`}
+                          className="font-semibold text-slate-900 hover:text-primary hover:underline"
+                        >
+                          {evt.founderName}
+                        </Link>
+                        <p className="text-slate-700">{evt.description}</p>
+                      </div>
                       <span className="shrink-0 text-[11px] text-slate-500">
                         {formatDateTimeShort(evt.timestamp)}
                       </span>

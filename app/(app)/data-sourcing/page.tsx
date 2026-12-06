@@ -35,7 +35,7 @@ export default function DataSourcingPage() {
               {startups.length}
             </p>
             <p className="mt-1 text-xs text-slate-600">
-              Seed to Growth teams across 6 Indian tech hubs
+              Seed to Growth teams across 5 major Indian tech hubs
             </p>
           </CardContent>
         </Card>
@@ -108,9 +108,9 @@ export default function DataSourcingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>2. Cost Analysis per 1,000 Founder Contacts (Sourced Pricing, Accessed Dec 2026)</CardTitle>
+          <CardTitle>2. Cost Analysis per 1,000 Founder Contacts (USD, Checked 6 December 2026)</CardTitle>
           <CardDescription>
-            Separating Discovery Credits, Verification Credits, Enrichment Costs, and Manual Research Time
+            Separating Discovery Costs, Verification Costs, Enrichment Costs, and Manual Research Time
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -120,28 +120,28 @@ export default function DataSourcingPage() {
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
                   <th className="p-3 font-semibold">Cost Component</th>
                   <th className="p-3 font-semibold">Lean / Free-First Pipeline</th>
-                  <th className="p-3 font-semibold">Commercial API Pipeline (Hunter + NeverBounce)</th>
-                  <th className="p-3 font-semibold">All-in-One B2B Database (Apollo.io)</th>
+                  <th className="p-3 font-semibold">Hunter.io + NeverBounce</th>
+                  <th className="p-3 font-semibold">Apollo.io + ZeroBounce</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-slate-700">
                 <tr>
                   <td className="p-3 font-medium text-slate-900">1. Discovery Credits (1,000 founders)</td>
-                  <td className="p-3">$0 (Official team/careers pages + YC/VC directories)</td>
-                  <td className="p-3">$49/mo Hunter Starter (2,000 credits/mo; 1 credit = 1 email find) = ~$24.50 amortized</td>
-                  <td className="p-3">$49/mo Basic annual (2,500 credits/mo; 1 credit = 1 email unlock) = ~$19.60 amortized</td>
+                  <td className="p-3">$0 USD (Official team/careers pages + YC/VC directories)</td>
+                  <td className="p-3">Hunter Starter: $49/mo ($34/mo annual) for 2,000 credits (1 credit/find) = $24.50 USD amortized ($17.00 annual)</td>
+                  <td className="p-3">Apollo Basic: $65/mo ($49/mo annual) for 2,500 credits (1 credit/email) = $26.00 USD amortized ($19.60 annual)</td>
                 </tr>
                 <tr>
                   <td className="p-3 font-medium text-slate-900">2. Verification Credits (1,000 checks)</td>
-                  <td className="p-3">$0 (RFC syntax + live Node DNS MX lookup + catch-all caution)</td>
-                  <td className="p-3">$8.00 PAYG via NeverBounce (1,000 credits) or $3.90/1k via MillionVerifier ($39 min 10k pack)</td>
-                  <td className="p-3">Included in email unlock, plus optional $8/1k NeverBounce secondary check</td>
+                  <td className="p-3">$0 USD (RFC-style syntax + Node DNS MX lookup + catch-all caution)</td>
+                  <td className="p-3">NeverBounce PAYG: $8.00 USD/1,000 ($0.008/check); or Hunter Verifier at 0.5 credits/check = $12.25 USD amortized</td>
+                  <td className="p-3">ZeroBounce PAYG: min 2,000-credit pack at $39.00 USD upfront = $19.50 USD amortized per 1,000 (1,000 unused credits remain)</td>
                 </tr>
                 <tr>
                   <td className="p-3 font-medium text-slate-900">3. Enrichment Costs</td>
-                  <td className="p-3">$0 (Public press, Crunchbase summaries, GitHub/blog bios)</td>
-                  <td className="p-3">$0 to $15 (role/title verification via public search)</td>
-                  <td className="p-3">Included for company/role metadata; phone numbers cost ~8 credits extra</td>
+                  <td className="p-3">$0 USD (Public press & founder bios)</td>
+                  <td className="p-3">$0 USD (Included in Domain Search company/role fields)</td>
+                  <td className="p-3">$0 USD extra for email metadata (phone reveals cost 8 credits)</td>
                 </tr>
                 <tr>
                   <td className="p-3 font-medium text-slate-900">4. Manual Research Time</td>
@@ -150,10 +150,10 @@ export default function DataSourcingPage() {
                   <td className="p-3">~3 to 5 hours spot-checking bounce risk & founder roles</td>
                 </tr>
                 <tr className="bg-blue-50/60 font-semibold text-slate-900">
-                  <td className="p-3">Estimated Direct Tool Cost / 1,000 Founders</td>
-                  <td className="p-3">$0 cash (high manual research time)</td>
-                  <td className="p-3">~$28.40 to $57.00 depending on monthly vs PAYG tier</td>
-                  <td className="p-3">~$27.60 to $49.00/mo seat + optional $8 verification</td>
+                  <td className="p-3">Estimated Direct Cash Cost / 1,000 Founders</td>
+                  <td className="p-3">$0 USD (high manual research time)</td>
+                  <td className="p-3">$32.50 USD amortized ($57.00/mo upfront, or $49.00 single Hunter plan using 1,500 credits)</td>
+                  <td className="p-3">$39.10 to $45.50 USD amortized ($88 to $104 USD upfront for 1-month seat + 2k pack)</td>
                 </tr>
               </tbody>
             </table>
@@ -162,14 +162,14 @@ export default function DataSourcingPage() {
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950 flex items-start gap-2">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
-              <strong>Important Verification Distinction:</strong> DNS MX lookup (built into FoundrReach at $0) verifies that a domain accepts email. Commercial SMTP-handshake verifiers (NeverBounce, ZeroBounce, MillionVerifier) test mailbox responsiveness, though catch-all startup domains (like Google Workspace accept-all) still return &ldquo;accept-all / unknown&rdquo; rather than 100% certainty.
+              <strong>Important Verification Distinction:</strong> DNS MX lookup (built into FoundrReach at $0) confirms a domain has active mail exchangers; it does not verify that an individual mailbox exists. Dedicated verifiers (NeverBounce, ZeroBounce, Hunter Verifier) add SMTP checks, though catch-all startup domains still often return &ldquo;accept-all / unknown.&rdquo;
             </div>
           </div>
 
           <div className="flex flex-wrap gap-4 text-xs text-slate-600 pt-1">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-              Pricing sources checked Dec 2026:
+              Public pricing verified 6 December 2026 (USD):
             </span>
             <a
               href="https://hunter.io/pricing"
@@ -196,7 +196,7 @@ export default function DataSourcingPage() {
               NeverBounce Pricing <ExternalLink className="h-3 w-3" />
             </a>
             <a
-              href="https://www.zerobounce.net/email-validation-pricing"
+              href="https://www.zerobounce.net/email-validation-pricing/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-primary hover:underline"

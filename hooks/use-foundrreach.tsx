@@ -453,13 +453,19 @@ export function FoundrReachProvider({
         ];
         setOutreach(nextList);
         persistDemoIfNeeded({ outreach: nextList });
-        if (payload.status === "Saved") {
-          toast({
-            type: "success",
-            title: "Founder bookmarked",
-            description: "Added to your Saved & Outreach list.",
-          });
-        }
+        toast({
+          type: "success",
+          title:
+            payload.status === "Saved" && !outreach.some((r) => r.founderId === saved.founderId)
+              ? "Founder bookmarked"
+              : `Outreach updated (${saved.status})`,
+          description:
+            saved.status === "Replied"
+              ? "Logged manually (no automatic inbox polling)."
+              : saved.nextFollowUpDate
+              ? `Next follow-up: ${saved.nextFollowUpDate}`
+              : undefined,
+        });
         return saved;
       } catch (err) {
         toast({

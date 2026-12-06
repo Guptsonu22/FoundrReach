@@ -632,14 +632,46 @@ export async function upsertOutreachRecord(params: {
   const existingList = await getOutreachList();
   const existing = existingList.find((r) => r.founderId === params.founderId);
 
+  const statusChanged = existing ? existing.status !== params.status : true;
+  const notesChanged =
+    existing !== undefined &&
+    params.notes !== undefined &&
+    params.notes !== existing.notes;
+  const followUpChanged =
+    existing !== undefined &&
+    params.nextFollowUpDate !== undefined &&
+    (params.nextFollowUpDate ?? null) !== (existing.nextFollowUpDate ?? null);
+
+  let derivedType: OutreachRecord["timeline"][number]["type"] =
+    params.eventType ?? "saved";
+  let derivedDescription =
+    params.eventDescription ?? `Added founder to outreach tracker (${params.status})`;
+
+  if (existing && !params.eventDescription) {
+    if (statusChanged) {
+      derivedType = params.eventType ?? "status_changed";
+      derivedDescription =
+        params.status === "Replied"
+          ? `Manually marked status as "Replied"`
+          : `Updated status to "${params.status}"`;
+    } else if (followUpChanged) {
+      derivedType = params.eventType ?? "note_added";
+      derivedDescription = params.nextFollowUpDate
+        ? `Scheduled follow-up for ${params.nextFollowUpDate}`
+        : "Cleared follow-up date";
+    } else if (notesChanged) {
+      derivedType = params.eventType ?? "note_added";
+      derivedDescription = "Updated outreach notes";
+    } else {
+      derivedType = params.eventType ?? "status_changed";
+      derivedDescription = `Updated status to "${params.status}"`;
+    }
+  }
+
   const event: OutreachTimelineEvent = {
     id: createId("evt"),
-    type: params.eventType ?? (existing ? "status_changed" : "saved"),
-    description:
-      params.eventDescription ??
-      (existing
-        ? `Updated status to "${params.status}"`
-        : `Added founder to outreach tracker (${params.status})`),
+    type: derivedType,
+    description: derivedDescription,
     timestamp: now,
   };
 

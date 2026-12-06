@@ -1,33 +1,65 @@
-# FoundrReach Live Demo Guide
+# Interactive Demo Walkthrough Guide (`FoundrReach`)
 
-Use this 5-minute walkthrough script during a live product evaluation or technical walkthrough.
+Follow this end-to-end walkthrough to demonstrate every verified capability in FoundrReach using either **Demo Mode** (zero credentials required) or **Supabase Live Mode**.
 
 ---
 
-## Step 1: Landing & Demo Authentication
-1. Visit `/` (`http://localhost:3000`) to inspect the landing overview.
-2. Click **Open Demo Workspace** (or go to `/login` and click **Continue in Demo Mode**).
-3. Note the amber **Demo Mode** banner confirming that the app runs with zero external API keys and clearly distinguishes simulated behavior from production PostgreSQL.
+## 1. Launch Demo Workspace (`/` -> `/dashboard`)
+1. Start the app locally (`npm run dev`) and visit `http://localhost:3000`.
+2. Click **Open Demo Workspace** (or **Launch Demo** in the top navigation bar) to initialize a Demo Mode session pre-loaded with the sample candidate profile ([`data/demo-profile.ts`](../data/demo-profile.ts)), **28** researched Indian startups, and **46** verified founders.
+3. Review the **Outreach Workspace Dashboard** (`/dashboard`), which computes all six KPIs live from your active session records:
+   - **Total Startups**
+   - **Total Founders**
+   - **Recommended Founders** (`50%+` compatibility)
+   - **Saved Founders**
+   - **Draft Emails**
+   - **Test Sends** (split between SMTP and simulated outbox)
 
-## Step 2: Upload Resume & Review Extracted Facts (`/onboarding`)
-1. Navigate to **Onboarding & Resume** -> **2. Resume & Details**.
-2. Upload a `.pdf`, `.docx`, or `.txt` resume (under 5 MB).
-3. Point out how the parser flags uncertain fields (`Review needed`) instead of silently trusting regex heuristics.
-4. Edit or add skills/technologies/goals and click **Save Background & Open AI Matches**.
+---
 
-## Step 3: Inspect AI Ranking & Compatibility Evidence (`/recommendations` & `/founders/[id]`)
-1. On **AI Matches**, notice the active engine badge (`all-MiniLM-L6-v2` or `tfidf-cosine-fallback`) and the 4-dimension score breakdown (`Semantic`, `Skills`, `Industry / Interest`, `Location / Career`).
-2. Click **Evidence** on a top founder (for example, *Soham Ganatra at Composio* or *Dr. Vivek Raghavan at Sarvam AI*) to open `/founders/[id]`.
-3. Inspect stored source URLs, company details, and the **Email Discovery & Verification Workflow**.
-4. Test the verification panel by entering an official domain address (such as `support@composio.dev`) and clicking **Check MX** to show live DNS MX host resolution alongside the honest disclaimer.
+## 2. Candidate Onboarding & Resume Confirmation (`/onboarding` & `/profile`)
+1. Navigate to **Onboarding** (`/onboarding`). Inspect the live **Profile Completion** card showing missing vs. completed checklist fields.
+2. Upload a **PDF**, **DOCX**, or **TXT** resume (`<= 5 MB`), or click **Edit Profile Manually** to tailor skills, preferred roles, and preferred Indian cities directly.
+3. After parsing a resume, inspect **Review Extracted Details from `<file>`** (`ResumeConfirmationPanel`):
+   - Every extracted skill (matched against the 66-skill catalog), education entry, work experience, prior company, and project is editable before saving.
+   - Missing resume fields remain blank and are never invented.
+   - Click **Inspect Extracted Text** to verify raw parser output, then click **Confirm & Apply to Profile** (or **Discard Extraction**).
+4. Click **Save Profile & View Ranked Founders** to persist your verified profile and recompute matches.
 
-## Step 4: Generate Grounded Email & Safe Test Send (`/email-studio`)
-1. Click **Generate Personalized Email**.
-2. Toggle between **Professional**, **Friendly**, and **Direct** tones; inspect **Verified Facts Used** on the right panel to confirm zero hallucinated claims.
-3. Click **Save Draft** and switch to **Preview**.
-4. In **Safe Test-Send Workflow**, demonstrate safety by trying to send to a founder email (server blocks it with `403 Forbidden`), then test-send to your own profile/allowlisted email to log an entry in **Test-Send Outbox History**.
+---
 
-## Step 5: Track Outreach & View Analytics (`/outreach` & `/dashboard`)
-1. Open **Outreach Tracker** (`/outreach`), update the founder's status (e.g., `Follow-up planned`), set a follow-up date, add notes, and inspect the **Activity Timeline**.
-2. Visit **Dashboard** (`/dashboard`) to see updated live counts, match distribution charts, and recent activity.
-3. Visit **Data & Email Method** (`/data-sourcing`) and **Settings** (`/settings`) to tune matching weights and review cost-per-1,000-founders analysis.
+## 3. Startup & Founder Discovery (`/startups`, `/startups/[id]`, `/founders`, `/founders/[id]`)
+1. Open **Startups** (`/startups`) and test multi-facet filtering: keyword search, **Industry**, **Location**, **Company Stage**, and **Technology** tags.
+2. Open any company card (`/startups/[id]`) to view its verified description, technology stack, public source citations, verification status, and linked founders.
+3. Optionally create a custom startup entry in `/startups` (with required website and verification source URL); on its `/startups/[id]` detail page, test inline **Edit** and **Delete** controls.
+4. Open **Founders** (`/founders`) or any founder profile (`/founders/[id]`) to inspect:
+   - Verified role, **Official Bio** link (or **Unavailable** when not publicly available)
+   - **Public Company Contact Only** email status (or **Unavailable** when `null`)
+   - Source citations, last-checked dates, and one-click bookmarking into Outreach Tracking.
+
+---
+
+## 4. Hybrid AI Ranking & Tunable Weights (`/recommendations`)
+1. Open **Recommendations** (`/recommendations`).
+2. Inspect the active engine badge (`all-MiniLM-L6-v2` when local embeddings run, or `tfidf-fallback` if offline/disabled) and the active normalized weight summary (default: **50% semantic, 25% skills, 15% industry/interest, 10% location/career fit**).
+3. Click **Configure Weights** to adjust scoring weights and apply updated rankings live.
+4. For each ranked founder, expand/inspect the match percentage, compatibility category (**Strong Match**, **Good Fit**, **Moderate Fit**, or **Low Compatibility**), overlapping skills, startup details, shared interests, and evidence-backed score explanation.
+
+---
+
+## 5. Grounded Cold Email Studio & Safe Test Send (`/email-studio`)
+1. Open **Email Studio** (`/email-studio`) or click a founder's Email Studio action from `/recommendations`, `/founders/[id]`, or `/outreach`.
+2. Switch between **Professional**, **Friendly**, and **Direct** tones and edit or regenerate the email subject and body.
+3. Inspect the right-hand verification panels:
+   - **Transparent Personalization Facts**: Shows only verified candidate-founder overlap (e.g., matching technical skills, industry alignment, shared prior company, or shared institution) with explicit provenance labels — never fabricated accomplishments.
+   - **Contact Discovery & Verification**: Shows whether a founder's public contact exists (`Unavailable` vs. `Public Company Contact Only`), email syntax check, and DNS **MX Validated** status (alongside the disclosure that MX lookup does not verify an active mailbox).
+4. Save drafts (appears under **Saved Drafts** and updates draft status cleanly) or execute a safe test send:
+   - Clicking **Simulate Test Send to Outbox** (or **Send Test Email via SMTP** when `SMTP_*` + `TEST_EMAIL_TO` are set) sends strictly to your configured test/profile address.
+   - Attempting to send to any seeded or user-added startup/founder email address is blocked with **HTTP 403**.
+
+---
+
+## 6. Outreach CRM Pipeline & Data Transparency (`/outreach`, `/data-sourcing`, `/settings`)
+1. Open **Outreach** (`/outreach`) and walk a saved founder across statuses (**Saved**, **Draft**, **Ready for Review**, **Test Sent**, **Follow-up Planned**, **Replied (Manual)**, **Archived**).
+2. Add outreach notes, set a **Next follow-up date**, and inspect both the diff-logged activity timeline and per-founder **Email History** (saved drafts + test outbox items). Notice that **Replied (Manual)** is explicitly user-updated rather than automated inbox polling.
+3. Open **Data Sourcing** (`/data-sourcing`) and **Settings** (`/settings`) to review live dataset verification coverage, cost methodology per 1,000 founders, and active runtime mode/safety controls.

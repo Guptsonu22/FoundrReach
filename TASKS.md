@@ -101,17 +101,18 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Implement uninflated cosine similarity + configurable weighted compatibility scoring (50/25/15/10 default), compatibility categories (`lib/scoring/categories.ts`), shared interests, startup context, and evidence-backed explanations (`/recommendations`, `/settings`)
 
 ### Phase 6: Personalized Email Generation, Review & Safe Test Send
-- [x] Implement grounded cold-email generator with fact citations and sparse-data fallback warnings
-- [x] Implement email editor, preview, draft CRUD, `TEST_EMAIL_TO` safety guard, and Simulated/SMTP Outbox
+- [x] Implement grounded cold-email generator (`lib/ai/email-generator.ts`) covering all 7 structural sections, 3 tones (`Professional`, `Friendly`, `Direct`), shared school/company/skill/interest overlaps without fabricated claims, and transparent personalization-facts panel (`/email-studio`)
+- [x] Implement email syntax + DNS MX validation (`lib/email/verifier.ts`) with explicit non-mailbox-proof disclaimer, Nodemailer optional SMTP integration, hard server-side `TEST_EMAIL_TO` / real-founder block (`403`), and Simulated Outbox fallback (`lib/email/test-sender.ts`)
 
 ### Phase 7: Outreach Tracking, Dashboard Analytics & Settings
-- [x] Implement outreach CRUD, follow-up dates, notes, and activity timelines (`/outreach`)
-- [x] Implement Recharts analytics dashboard (`/dashboard`) and matching weight controls (`/settings`)
+- [x] Implement full outreach CRUD (`POST`, `GET`, `DELETE /api/outreach`), all 7 statuses (`Saved`, `Draft`, `Ready for review`, `Test sent`, `Follow-up planned`, manual `Replied`, `Archived`), diff-aware activity timelines, notes, follow-up dates, filters, and per-founder Email History (`/outreach`)
+- [x] Implement Recharts analytics dashboard (`/dashboard`) showing live counts for Total Startups, Total Founders, Recommended Founders, Saved Founders, Draft Emails, Test Sends, Match Distribution, Pipeline Stage Distribution, Recent Activity, and matching weight controls (`/settings`)
 
 ### Phase 8: Documentation
-- [x] Write `docs/METHODOLOGY.md`, `docs/DATABASE_SOURCING.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, `docs/DEMO_GUIDE.md`, and `README.md`
+- [x] Write `docs/METHODOLOGY.md` with exact Proofr headings (`1. Approach` through `9. Beyond the product (brownie points)`), Google-Doc-ready formatting, Demo Mode & limitation disclosures, and verified 6 Dec 2026 USD pricing per 1,000 founders separating Discovery (Hunter.io, Apollo.io) vs. Verification (NeverBounce, ZeroBounce, Hunter Verifier)
+- [x] Sync `app/(app)/data-sourcing/page.tsx` metrics & pricing table and update `README.md`, `docs/DATABASE_SOURCING.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, and `docs/DEMO_GUIDE.md` against all Phases 1–7 code and migrations (`001`–`003`)
 
 ### Phase 9: QA, Testing & Deployment
-- [x] Write and pass Vitest suite (`47/47` tests across 12 files), `typecheck`, `lint`, `seed:check`, and `next build`
+- [x] Write and pass Vitest suite (`60/60` tests across 15 files), `typecheck`, `lint`, `seed:check`, and `next build`
 - [x] Deploy live Demo Mode build to Vercel (`https://foundrreach.vercel.app`)
 - [ ] Optional user action: configure Supabase + `TEST_EMAIL_TO` + SMTP env vars for persistent cloud DB and real test emails

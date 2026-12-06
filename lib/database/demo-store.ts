@@ -11,6 +11,7 @@ import type {
   AppSettings,
   EmailDraft,
   EmailResearchOverride,
+  FounderMatchResult,
   FounderRecord,
   OutreachRecord,
   StartupRecord,
@@ -24,6 +25,7 @@ export interface DemoStoreState {
   customStartups: StartupRecord[];
   customFounders: FounderRecord[];
   emailResearch: Record<string, EmailResearchOverride>;
+  matches: FounderMatchResult[];
   drafts: EmailDraft[];
   outbox: TestEmailOutboxItem[];
   outreach: OutreachRecord[];
@@ -42,6 +44,7 @@ function createDefaultState(): DemoStoreState {
     customStartups: [],
     customFounders: [],
     emailResearch: {},
+    matches: [],
     drafts: [],
     outbox: [],
     outreach: [],
@@ -83,6 +86,19 @@ export function writeDemoStore(nextState: DemoStoreState): DemoStoreState {
     // Read-only filesystem in serverless preview: keep in memory & browser localStorage
   }
   return nextState;
+}
+
+export function resetServerDemoStore(): DemoStoreState {
+  const fresh = createDefaultState();
+  globalForDemo.__foundrreachDemoStore = fresh;
+  try {
+    if (fs.existsSync(STORE_PATH)) {
+      fs.unlinkSync(STORE_PATH);
+    }
+  } catch {
+    // Ignore
+  }
+  return fresh;
 }
 
 export function getMergedStartupsAndFounders(store?: DemoStoreState): {

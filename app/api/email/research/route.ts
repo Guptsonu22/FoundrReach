@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   getDirectoryData,
   saveEmailResearchOverride,
@@ -8,6 +9,9 @@ import { emailResearchSaveSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
   try {
+    const unauth = await requireAuthInLiveMode();
+    if (unauth) return unauth;
+
     const body = await req.json();
     const parsed = emailResearchSaveSchema.safeParse(body);
     if (!parsed.success) {

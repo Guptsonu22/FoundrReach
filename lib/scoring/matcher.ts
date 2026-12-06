@@ -249,7 +249,7 @@ function computeLocationAndCareerScore(
   // 4. Shared institution bonus (fact-based only)
   if (profile.university.trim()) {
     const uniTokens = tokenizeText(profile.university);
-    const founderEdu = founder.educationSummary.toLowerCase();
+    const founderEdu = (founder.educationSummary ?? "").toLowerCase();
     if (
       uniTokens.length >= 2 &&
       founderEdu.includes(profile.university.trim().toLowerCase())

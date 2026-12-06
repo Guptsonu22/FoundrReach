@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   getUserSettingsRecord,
   saveUserSettingsRecord,
@@ -14,6 +15,8 @@ const settingsPatchSchema = z.object({
 });
 
 export async function GET() {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const settings = await getUserSettingsRecord();
     return NextResponse.json({ settings });
@@ -26,6 +29,8 @@ export async function GET() {
 }
 
 export async function PUT(req: Request) {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const body = await req.json();
     const parsed = settingsPatchSchema.safeParse(body);

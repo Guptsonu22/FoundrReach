@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   extractRawTextFromBuffer,
   parseResumeTextToProfile,
@@ -6,6 +7,8 @@ import {
 } from "@/lib/parsing/resume-parser";
 
 export async function POST(req: Request) {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const formData = await req.formData();
     const entry = formData.get("file");

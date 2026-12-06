@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   createCustomStartupAndFounder,
   getDirectoryData,
@@ -56,6 +57,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const unauth = await requireAuthInLiveMode();
+    if (unauth) return unauth;
+
     const body = await req.json();
     const parsed = customStartupCreateSchema.safeParse(body);
     if (!parsed.success) {
@@ -90,7 +94,9 @@ export async function POST(req: Request) {
       sourceUrls: [d.sourceUrl, d.officialWebsite],
       dataLastChecked: today,
       dataConfidence: "medium",
+      verificationStatus: "Partially Verified",
       isSampleSeed: false,
+      isDemoData: false,
     };
 
     const founder: FounderRecord = {
@@ -101,7 +107,7 @@ export async function POST(req: Request) {
       role: d.founderRole,
       publicProfileUrl: d.founderProfileUrl || null,
       profileAvailability: d.founderProfileUrl ? "Public Reference" : "Unavailable",
-      educationSummary: "User-sourced entry",
+      educationSummary: null,
       priorCompanies: [],
       backgroundSummary:
         d.founderBackground || `${d.founderRole} at ${d.startupName}.`,
@@ -113,7 +119,9 @@ export async function POST(req: Request) {
       sourceUrls: [d.sourceUrl],
       dataLastChecked: today,
       dataConfidence: "medium",
+      verificationStatus: "Partially Verified",
       isCustom: true,
+      isDemoData: false,
     };
 
     await createCustomStartupAndFounder({ startup, founder });

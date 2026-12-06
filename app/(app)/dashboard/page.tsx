@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
+import { computeProfileCompletion } from "@/lib/validation/profile-completion";
 import { formatDateTimeShort } from "@/lib/utils";
 
 export default function DashboardPage() {
@@ -157,7 +158,9 @@ export default function DashboardPage() {
             </Badge>
           </div>
           <p className="mt-1 text-sm text-slate-600">
-            Active profile: <strong>{profile.fullName}</strong> | Matching engine:{" "}
+            Active profile: <strong>{profile.fullName}</strong> (
+            {computeProfileCompletion(profile).percentage}% complete) | Matching
+            engine:{" "}
             <code className="font-mono text-xs">{matchEngineUsed || "pending"}</code>
           </p>
         </div>

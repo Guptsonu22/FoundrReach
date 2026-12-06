@@ -82,9 +82,10 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Complete remaining installed Radix UI wrapper components (`tooltip.tsx`, `dropdown-menu.tsx`) for consistent component library coverage
 
 ### Phase 2: Database Architecture & Researched Startup Dataset
-- [x] Author PostgreSQL migration & Row Level Security policies (`supabase/migrations/001_initial_schema.sql`)
-- [x] Build unified repository (`lib/database/repository.ts`) + Demo Mode persistence (`lib/database/demo-store.ts`)
-- [x] Curate and provenance-check 28 Indian startups & 46 founders (`data/startups.ts`, `data/founders.ts`, `scripts/verify-seed.ts`, `scripts/seed-supabase.ts`)
+- [x] Author PostgreSQL migrations, foreign keys, indexes, validation constraints, triggers & RLS policies for all 8 core tables (`profiles`, `startups`, `founders`, `matches`, `saved_founders`, `email_drafts`, `outreach_events`, `user_settings`) in `supabase/migrations/001_initial_schema.sql` & `002_phase2_schema_alignment.sql`
+- [x] Build unified repository (`lib/database/repository.ts`) + zero-credentials Demo Mode fallback (`lib/database/demo-store.ts`)
+- [x] Curate and provenance-check 28 Indian startups & 46 founders (`data/startups.ts`, `data/founders.ts`) storing unknown fields strictly as `null`
+- [x] Create clearly labeled separate demo dataset (`data/demo-seed.ts`), source attribution export, and database import scripts (`scripts/verify-seed.ts`, `scripts/seed-supabase.ts`, `scripts/import-dataset.ts`)
 
 ### Phase 3: Authentication, Onboarding, Resume Parsing & Profile
 - [x] Implement login, signup, logout, demo access, and protected `(app)` layout guard

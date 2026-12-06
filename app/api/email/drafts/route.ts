@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   deleteDraftRecord,
   getDraftsList,
@@ -10,6 +11,8 @@ import { emailDraftSaveSchema } from "@/lib/validation/schemas";
 import type { EmailDraft } from "@/types";
 
 export async function GET() {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const drafts = await getDraftsList();
     return NextResponse.json({ drafts });
@@ -22,6 +25,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const body = await req.json();
     const parsed = emailDraftSaveSchema.safeParse(body);
@@ -70,6 +75,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id")?.trim();

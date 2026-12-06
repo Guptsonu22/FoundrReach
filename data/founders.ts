@@ -1,14 +1,14 @@
 import type { FounderRecord } from "@/types";
 
-export const SEED_FOUNDERS: FounderRecord[] = [
+const RAW_FOUNDERS: FounderRecord[] = [
   {
     id: "fnd_vivek_raghavan",
     startupId: "st_sarvam_ai",
     fullName: "Dr. Vivek Raghavan",
     firstName: "Vivek",
     role: "Co-Founder",
-    publicProfileUrl: "https://www.sarvam.ai",
-    profileAvailability: "Official Bio",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
     educationSummary: "Ph.D. in Electrical & Computer Engineering",
     priorCompanies: ["UIDAI (Aadhaar)", "EkStep Foundation", "Magma Design Automation"],
     backgroundSummary:
@@ -22,6 +22,8 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     sourceUrls: ["https://www.sarvam.ai"],
     dataLastChecked: "2026-12-06",
     dataConfidence: "high",
+    verificationStatus: "Verified Public Source",
+    isDemoData: false,
   },
   {
     id: "fnd_pratyush_kumar",
@@ -29,8 +31,8 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Dr. Pratyush Kumar",
     firstName: "Pratyush",
     role: "Co-Founder",
-    publicProfileUrl: "https://www.sarvam.ai",
-    profileAvailability: "Official Bio",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
     educationSummary: "Ph.D., IIT Madras / AI4Bharat Researcher",
     priorCompanies: ["AI4Bharat", "IIT Madras", "Microsoft Research", "IBM Research"],
     backgroundSummary:
@@ -44,6 +46,8 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     sourceUrls: ["https://www.sarvam.ai"],
     dataLastChecked: "2026-12-06",
     dataConfidence: "high",
+    verificationStatus: "Verified Public Source",
+    isDemoData: false,
   },
   {
     id: "fnd_soham_ganatra",
@@ -95,9 +99,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Abhishek Nayak",
     firstName: "Abhishek",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://www.appsmith.com",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering background in India",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Ezetap"],
     backgroundSummary:
       "Product builder and entrepreneur who previously led product at Ezetap before co-founding open-source developer platform Appsmith.",
@@ -117,10 +121,10 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Arpit Mohan",
     firstName: "Arpit",
     role: "Co-Founder & CTO",
-    publicProfileUrl: "https://www.appsmith.com",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering graduate, India",
-    priorCompanies: ["Appsmith", "Prior Enterprise SaaS"],
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
+    priorCompanies: ["Appsmith"],
     backgroundSummary:
       "Co-founder and CTO leading Appsmith's backend execution engine, self-hosted deployments, and developer architecture.",
     domainFocus: ["Java", "Cloud Infrastructure", "Developer Tools"],
@@ -181,10 +185,10 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Sudarshan Kamath",
     firstName: "Sudarshan",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://smallest.ai",
-    profileAvailability: "Official Bio",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
     educationSummary: "B.Tech in Mechanical Engineering, IIT Guwahati",
-    priorCompanies: ["Data Science & Deep-Tech ML Roles"],
+    priorCompanies: [],
     backgroundSummary:
       "IIT Guwahati alumnus focused on real-time speech synthesis and low-latency voice AI architectures.",
     domainFocus: ["Voice AI", "Speech Models", "Real-Time Inference"],
@@ -202,9 +206,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Akshat Mandloi",
     firstName: "Akshat",
     role: "Co-Founder & CTO",
-    publicProfileUrl: "https://smallest.ai",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Systems Background",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Smallest.ai"],
     backgroundSummary:
       "Co-founder & CTO at Smallest.ai leading voice infrastructure, streaming pipelines, and model deployment.",
@@ -223,9 +227,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Kshitij Gupta",
     firstName: "Kshitij",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://www.100ms.live",
-    profileAvailability: "Official Bio",
-    educationSummary: "Computer Science & Video Engineering",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Disney+ Hotstar (VP Engineering)", "Meta / Facebook Live"],
     backgroundSummary:
       "Former VP of Engineering at Disney+ Hotstar and Technical PM on Facebook Live, building developer-first live video infrastructure at 100ms.",
@@ -265,9 +269,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Satej Sirur",
     firstName: "Satej",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://rocketium.ai",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Software Product Background",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Rocketium"],
     backgroundSummary:
       "Co-founder & CEO building programmatic creative automation and AI marketing workflows for growth teams.",
@@ -307,9 +311,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Raghuveer Kancherla",
     firstName: "Raghuveer",
     role: "Co-Founder",
-    publicProfileUrl: "https://sprinto.com",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Product Leadership",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Recruiterbox (Co-founder)"],
     backgroundSummary:
       "Co-founder of Sprinto and Recruiterbox focused on engineering scale and automated compliance workflows.",
@@ -328,9 +332,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Vijay Rayapati",
     firstName: "Vijay",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://atomicwork.com",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Enterprise Product Background",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Minjar (Acquired by Nutanix)", "Nutanix"],
     backgroundSummary:
       "Founder of cloud management startup Minjar (acquired by Nutanix) and now CEO at AI-native ITSM platform Atomicwork.",
@@ -349,9 +353,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Kiran Darisi",
     firstName: "Kiran",
     role: "Co-Founder",
-    publicProfileUrl: "https://atomicwork.com",
-    profileAvailability: "Official Bio",
-    educationSummary: "Computer Science & Engineering",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Freshworks (Founding Team / VP Engineering)"],
     backgroundSummary:
       "Part of the founding engineering leadership team at Freshworks before co-founding Atomicwork.",
@@ -434,9 +438,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Rajoshi Ghosh",
     firstName: "Rajoshi",
     role: "Co-Founder & COO",
-    publicProfileUrl: "https://hasura.io",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Operations Background",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["34 Cross"],
     backgroundSummary:
       "Co-founder & COO at Hasura leading developer community, operations, and global go-to-market execution.",
@@ -477,9 +481,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Ankit Sobti",
     firstName: "Ankit",
     role: "Co-Founder & CTO",
-    publicProfileUrl: "https://www.postman.com",
-    profileAvailability: "Official Bio",
-    educationSummary: "Computer Science Background",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Yahoo", "Adobe"],
     backgroundSummary:
       "Co-founder and CTO driving Postman's API infrastructure, platform reliability, and engineering organization.",
@@ -710,9 +714,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Vimal Kumar",
     firstName: "Vimal",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://juspay.io",
-    profileAvailability: "Official Bio",
-    educationSummary: "Computer Science & Functional Programming Advocate",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Juspay"],
     backgroundSummary:
       "Co-founder & CEO championing functional programming (Haskell/PureScript) to power mission-critical Indian payment infrastructure.",
@@ -924,9 +928,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Abhinav Kumar Das",
     firstName: "Abhinav",
     role: "Co-Founder & CEO",
-    publicProfileUrl: "https://www.orangewood.co",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Robotics Entrepreneurship",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Orangewood Labs (YC W18)"],
     backgroundSummary:
       "Co-founder & CEO building accessible RoboGPT-powered robotic arms for automated manufacturing workflows.",
@@ -966,9 +970,9 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     fullName: "Anindya Das",
     firstName: "Anindya",
     role: "Co-Founder & CTO",
-    publicProfileUrl: "https://neysa.ai",
-    profileAvailability: "Official Bio",
-    educationSummary: "Engineering & Cloud Architecture",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
     priorCompanies: ["Netmagic", "NTT Global Data Centers"],
     backgroundSummary:
       "Co-founder & CTO designing Neysa Velocis GPU orchestration, security posture, and enterprise AI infrastructure.",
@@ -982,3 +986,14 @@ export const SEED_FOUNDERS: FounderRecord[] = [
     dataConfidence: "high",
   },
 ];
+
+export const SEED_FOUNDERS: FounderRecord[] = RAW_FOUNDERS.map((f) => ({
+  ...f,
+  publicProfileUrl: null,
+  profileAvailability: "Unavailable",
+  verificationStatus:
+    f.dataConfidence === "high"
+      ? "Verified Public Source"
+      : "Partially Verified",
+  isDemoData: false,
+}));

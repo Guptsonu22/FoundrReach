@@ -20,9 +20,11 @@ import type {
   AppSettings,
   EmailDraft,
   EmailResearchOverride,
+  FounderMatchResult,
   FounderRecord,
   OutreachRecord,
   OutreachStatus,
+  OutreachTimelineEvent,
   StartupRecord,
   TestEmailOutboxItem,
   UserProfile,
@@ -75,12 +77,14 @@ export async function getDirectoryData(): Promise<{
             fundingSummary: row.funding_summary ?? "",
             technologies: row.technologies ?? [],
             hiringRelevance: row.hiring_relevance ?? "",
-            careersUrl: row.careers_url,
-            publicContactEmail: row.public_contact_email,
+            careersUrl: row.careers_url ?? null,
+            publicContactEmail: row.public_contact_email ?? null,
             sourceUrls: row.source_urls ?? [],
             dataLastChecked: row.data_last_checked,
             dataConfidence: row.data_confidence,
+            verificationStatus: row.verification_status ?? "Verified Public Source",
             isSampleSeed: row.is_sample_seed,
+            isDemoData: Boolean(row.is_demo_data),
           }))
         : SEED_STARTUPS;
 
@@ -96,22 +100,24 @@ export async function getDirectoryData(): Promise<{
             fullName: row.full_name,
             firstName: row.first_name,
             role: row.role,
-            publicProfileUrl: row.public_profile_url,
+            publicProfileUrl: row.public_profile_url ?? null,
             profileAvailability: row.profile_availability,
-            educationSummary: row.education_summary ?? "",
+            educationSummary: row.education_summary ?? null,
             priorCompanies: row.prior_companies ?? [],
             backgroundSummary: row.background_summary ?? "",
             domainFocus: row.domain_focus ?? [],
-            publicEmail: row.public_email,
+            publicEmail: row.public_email ?? null,
             emailAvailability: row.email_availability,
             emailVerificationStatus: row.email_verification_status,
             emailDiscoveryMethod: row.email_discovery_method,
-            emailSourceUrl: row.email_source_url,
-            mxRecordsSummary: row.mx_records_summary,
+            emailSourceUrl: row.email_source_url ?? null,
+            mxRecordsSummary: row.mx_records_summary ?? null,
             sourceUrls: row.source_urls ?? [],
             dataLastChecked: row.data_last_checked,
             dataConfidence: row.data_confidence,
+            verificationStatus: row.verification_status ?? "Verified Public Source",
             isCustom: row.is_custom,
+            isDemoData: Boolean(row.is_demo_data),
           }))
         : SEED_FOUNDERS;
 
@@ -143,7 +149,7 @@ export async function getUserProfileRecord(): Promise<{
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
     const { data } = await ctx.supabase
-      .from("user_profiles")
+      .from("profiles")
       .select("*")
       .eq("user_id", ctx.user.id)
       .maybeSingle();
@@ -225,7 +231,7 @@ export async function saveUserProfileRecord(
     };
 
     const { data, error } = await ctx.supabase
-      .from("user_profiles")
+      .from("profiles")
       .upsert(
         {
           user_id: ctx.user.id,
@@ -277,6 +283,89 @@ export async function saveUserProfileRecord(
   };
   writeDemoStore({ ...store, profile: nextProfile });
   return { profile: nextProfile, mode: "demo" };
+}
+
+export async function saveComputedMatches(
+  matches: FounderMatchResult[]
+): Promise<void> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    if (matches.length === 0) return;
+    const rows = matches.map((m) => ({
+      id: `${ctx.user.id}_${m.founder.id}`,
+      user_id: ctx.user.id,
+      founder_id: m.founder.id,
+      startup_id: m.startup.id,
+      overall_score: m.score.overall,
+      semantic_score: m.score.semantic,
+      skill_score: m.score.skills,
+      industry_score: m.score.industryInterest,
+      location_score: m.score.locationCareer,
+      overlapping_skills: m.explanation.overlappingSkills,
+      overlapping_interests: m.explanation.overlappingInterests,
+      matched_characteristics: m.explanation.matchedCharacteristics,
+      explanation: m.explanation.whyRelevant,
+      supporting_evidence: m.explanation.supportingEvidence,
+      engine_used: m.engineUsed,
+      computed_at: m.computedAt,
+    }));
+
+    const { error } = await ctx.supabase
+      .from("matches")
+      .upsert(rows, { onConflict: "user_id,founder_id" });
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const store = readDemoStore();
+  writeDemoStore({ ...store, matches });
+}
+
+export async function getSavedMatches(): Promise<FounderMatchResult[]> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const [{ data }, { startups, founders }] = await Promise.all([
+      ctx.supabase
+        .from("matches")
+        .select("*")
+        .eq("user_id", ctx.user.id)
+        .order("overall_score", { ascending: false }),
+      getDirectoryData(),
+    ]);
+
+    const founderMap = new Map(founders.map((f) => [f.id, f]));
+    const startupMap = new Map(startups.map((s) => [s.id, s]));
+
+    return (data ?? [])
+      .map((row): FounderMatchResult | null => {
+        const founder = founderMap.get(row.founder_id);
+        const startup = startupMap.get(row.startup_id);
+        if (!founder || !startup) return null;
+        return {
+          founder,
+          startup,
+          score: {
+            overall: Number(row.overall_score),
+            semantic: Number(row.semantic_score),
+            skills: Number(row.skill_score),
+            industryInterest: Number(row.industry_score),
+            locationCareer: Number(row.location_score),
+          },
+          explanation: {
+            whyRelevant: row.explanation,
+            overlappingSkills: row.overlapping_skills ?? [],
+            overlappingInterests: row.overlapping_interests ?? [],
+            matchedCharacteristics: row.matched_characteristics ?? [],
+            supportingEvidence: row.supporting_evidence ?? [],
+          },
+          engineUsed: row.engine_used,
+          computedAt: row.computed_at,
+        };
+      })
+      .filter((x): x is FounderMatchResult => Boolean(x));
+  }
+
+  return readDemoStore().matches;
 }
 
 export async function getUserSettingsRecord(): Promise<AppSettings> {
@@ -482,13 +571,32 @@ export async function appendOutboxRecord(
 export async function getOutreachList(): Promise<OutreachRecord[]> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { data } = await ctx.supabase
-      .from("outreach_records")
-      .select("*")
-      .eq("user_id", ctx.user.id)
-      .order("updated_at", { ascending: false });
+    const [{ data: savedRows }, { data: eventRows }] = await Promise.all([
+      ctx.supabase
+        .from("saved_founders")
+        .select("*")
+        .eq("user_id", ctx.user.id)
+        .order("updated_at", { ascending: false }),
+      ctx.supabase
+        .from("outreach_events")
+        .select("*")
+        .eq("user_id", ctx.user.id)
+        .order("created_at", { ascending: false }),
+    ]);
 
-    return (data ?? []).map((row) => ({
+    const eventsByFounder = new Map<string, OutreachTimelineEvent[]>();
+    for (const evt of eventRows ?? []) {
+      const list = eventsByFounder.get(evt.founder_id) ?? [];
+      list.push({
+        id: evt.id,
+        type: evt.event_type,
+        description: evt.description,
+        timestamp: evt.created_at,
+      });
+      eventsByFounder.set(evt.founder_id, list);
+    }
+
+    return (savedRows ?? []).map((row) => ({
       id: row.id,
       founderId: row.founder_id,
       startupId: row.startup_id,
@@ -496,7 +604,7 @@ export async function getOutreachList(): Promise<OutreachRecord[]> {
       notes: row.notes ?? "",
       nextFollowUpDate: row.next_follow_up_date,
       activeDraftId: row.active_draft_id,
-      timeline: row.timeline ?? [],
+      timeline: eventsByFounder.get(row.founder_id) ?? [],
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     }));
@@ -520,7 +628,7 @@ export async function upsertOutreachRecord(params: {
   const existingList = await getOutreachList();
   const existing = existingList.find((r) => r.founderId === params.founderId);
 
-  const event = {
+  const event: OutreachTimelineEvent = {
     id: createId("evt"),
     type: params.eventType ?? (existing ? "status_changed" : "saved"),
     description:
@@ -561,23 +669,37 @@ export async function upsertOutreachRecord(params: {
       };
 
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { error } = await ctx.supabase.from("outreach_records").upsert(
-      {
-        id: nextRecord.id,
+    const [{ error: saveErr }, { error: evtErr }] = await Promise.all([
+      ctx.supabase.from("saved_founders").upsert(
+        {
+          id: nextRecord.id,
+          user_id: ctx.user.id,
+          founder_id: nextRecord.founderId,
+          startup_id: nextRecord.startupId,
+          status: nextRecord.status,
+          notes: nextRecord.notes,
+          next_follow_up_date: nextRecord.nextFollowUpDate ?? null,
+          active_draft_id: nextRecord.activeDraftId ?? null,
+          created_at: nextRecord.createdAt,
+          updated_at: nextRecord.updatedAt,
+        },
+        { onConflict: "user_id,founder_id" }
+      ),
+      ctx.supabase.from("outreach_events").insert({
+        id: event.id,
         user_id: ctx.user.id,
         founder_id: nextRecord.founderId,
         startup_id: nextRecord.startupId,
+        draft_id: nextRecord.activeDraftId ?? null,
+        event_type: event.type,
         status: nextRecord.status,
-        notes: nextRecord.notes,
-        next_follow_up_date: nextRecord.nextFollowUpDate ?? null,
-        active_draft_id: nextRecord.activeDraftId ?? null,
-        timeline: nextRecord.timeline,
-        created_at: nextRecord.createdAt,
-        updated_at: nextRecord.updatedAt,
-      },
-      { onConflict: "user_id,founder_id" }
-    );
-    if (error) throw new Error(error.message);
+        description: event.description,
+        created_at: event.timestamp,
+      }),
+    ]);
+
+    if (saveErr) throw new Error(saveErr.message);
+    if (evtErr) throw new Error(evtErr.message);
     return nextRecord;
   }
 
@@ -590,12 +712,20 @@ export async function upsertOutreachRecord(params: {
 export async function deleteOutreachRecord(founderId: string): Promise<void> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { error } = await ctx.supabase
-      .from("outreach_records")
-      .delete()
-      .eq("founder_id", founderId)
-      .eq("user_id", ctx.user.id);
-    if (error) throw new Error(error.message);
+    const [{ error: saveErr }, { error: evtErr }] = await Promise.all([
+      ctx.supabase
+        .from("saved_founders")
+        .delete()
+        .eq("founder_id", founderId)
+        .eq("user_id", ctx.user.id),
+      ctx.supabase
+        .from("outreach_events")
+        .delete()
+        .eq("founder_id", founderId)
+        .eq("user_id", ctx.user.id),
+    ]);
+    if (saveErr) throw new Error(saveErr.message);
+    if (evtErr) throw new Error(evtErr.message);
     return;
   }
 
@@ -664,7 +794,10 @@ export async function createCustomStartupAndFounder(params: {
       source_urls: params.startup.sourceUrls,
       data_last_checked: params.startup.dataLastChecked,
       data_confidence: params.startup.dataConfidence,
+      verification_status:
+        params.startup.verificationStatus ?? "Partially Verified",
       is_sample_seed: false,
+      is_demo_data: false,
       created_by: ctx.user.id,
     });
     if (stErr) throw new Error(stErr.message);
@@ -677,7 +810,7 @@ export async function createCustomStartupAndFounder(params: {
       role: params.founder.role,
       public_profile_url: params.founder.publicProfileUrl ?? null,
       profile_availability: params.founder.profileAvailability,
-      education_summary: params.founder.educationSummary,
+      education_summary: params.founder.educationSummary ?? null,
       prior_companies: params.founder.priorCompanies,
       background_summary: params.founder.backgroundSummary,
       domain_focus: params.founder.domainFocus,
@@ -689,7 +822,10 @@ export async function createCustomStartupAndFounder(params: {
       source_urls: params.founder.sourceUrls,
       data_last_checked: params.founder.dataLastChecked,
       data_confidence: params.founder.dataConfidence,
+      verification_status:
+        params.founder.verificationStatus ?? "Partially Verified",
       is_custom: true,
+      is_demo_data: false,
       created_by: ctx.user.id,
     });
     if (fnErr) throw new Error(fnErr.message);

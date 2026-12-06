@@ -1,0 +1,132 @@
+import type {
+  FounderRecord,
+  OutreachRecord,
+  StartupRecord,
+} from "@/types";
+
+export const DEMO_DATASET_LABEL =
+  "DEMO DATA ONLY: Synthetic sample records for testing and offline demos. Not real companies or founders.";
+
+export const DEMO_SEED_STARTUPS: StartupRecord[] = [
+  {
+    id: "st_demo_flow_ai",
+    slug: "demoflow-ai-sample",
+    name: "DemoFlow AI (Sample)",
+    officialWebsite: "https://example.com/demoflow-ai",
+    industry: "Artificial Intelligence",
+    subSector: "Demo Workflow Agents",
+    headquarters: "Bengaluru, Karnataka (Sample)",
+    indiaHub: "Bengaluru",
+    description:
+      "DEMO DATA: Sample synthetic Indian startup record representing an early-stage developer workflow platform.",
+    stage: "Seed",
+    fundingSummary: "Demo Sample Record (no real funding claimed).",
+    technologies: ["TypeScript", "Next.js", "Python", "PostgreSQL"],
+    hiringRelevance: "Demo sample record for UI and database testing.",
+    careersUrl: null,
+    publicContactEmail: null,
+    sourceUrls: ["https://example.com/demoflow-ai"],
+    dataLastChecked: "2026-12-06",
+    dataConfidence: "low",
+    verificationStatus: "Demo Sample",
+    isSampleSeed: true,
+    isDemoData: true,
+  },
+  {
+    id: "st_demo_finbridge",
+    slug: "finbridge-demo-sample",
+    name: "FinBridge Labs (Demo Sample)",
+    officialWebsite: "https://example.com/finbridge-demo",
+    industry: "FinTech",
+    subSector: "Demo API Banking",
+    headquarters: "Mumbai, Maharashtra (Sample)",
+    indiaHub: "Mumbai",
+    description:
+      "DEMO DATA: Sample synthetic fintech record used to verify database import, filtering, and outreach state.",
+    stage: "Series A",
+    fundingSummary: "Demo Sample Record (no real funding claimed).",
+    technologies: ["Go", "TypeScript", "PostgreSQL", "REST APIs"],
+    hiringRelevance: "Demo sample record for UI and database testing.",
+    careersUrl: null,
+    publicContactEmail: null,
+    sourceUrls: ["https://example.com/finbridge-demo"],
+    dataLastChecked: "2026-12-06",
+    dataConfidence: "low",
+    verificationStatus: "Demo Sample",
+    isSampleSeed: true,
+    isDemoData: true,
+  },
+];
+
+export const DEMO_SEED_FOUNDERS: FounderRecord[] = [
+  {
+    id: "fnd_demo_a",
+    startupId: "st_demo_flow_ai",
+    fullName: "Sample Founder One (Demo)",
+    firstName: "Sample",
+    role: "Co-Founder & CTO (Demo)",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
+    priorCompanies: [],
+    backgroundSummary:
+      "DEMO DATA: Synthetic founder profile used strictly to validate matching, drafts, and outreach tracking.",
+    domainFocus: ["AI Agents", "Developer Tools"],
+    publicEmail: null,
+    emailAvailability: "Unavailable",
+    emailVerificationStatus: "Unknown",
+    emailDiscoveryMethod: "Unavailable",
+    emailSourceUrl: null,
+    sourceUrls: ["https://example.com/demoflow-ai"],
+    dataLastChecked: "2026-12-06",
+    dataConfidence: "low",
+    verificationStatus: "Demo Sample",
+    isDemoData: true,
+  },
+  {
+    id: "fnd_demo_b",
+    startupId: "st_demo_finbridge",
+    fullName: "Sample Founder Two (Demo)",
+    firstName: "Sample",
+    role: "Co-Founder & CEO (Demo)",
+    publicProfileUrl: null,
+    profileAvailability: "Unavailable",
+    educationSummary: null,
+    priorCompanies: [],
+    backgroundSummary:
+      "DEMO DATA: Synthetic fintech founder profile used strictly for demo testing.",
+    domainFocus: ["FinTech", "APIs"],
+    publicEmail: null,
+    emailAvailability: "Unavailable",
+    emailVerificationStatus: "Unknown",
+    emailDiscoveryMethod: "Unavailable",
+    emailSourceUrl: null,
+    sourceUrls: ["https://example.com/finbridge-demo"],
+    dataLastChecked: "2026-12-06",
+    dataConfidence: "low",
+    verificationStatus: "Demo Sample",
+    isDemoData: true,
+  },
+];
+
+export const DEMO_SEED_OUTREACH: OutreachRecord[] = [
+  {
+    id: "out_demo_sample_1",
+    founderId: "fnd_demo_a",
+    startupId: "st_demo_flow_ai",
+    status: "Saved",
+    notes: "DEMO DATA: Sample saved record.",
+    nextFollowUpDate: null,
+    activeDraftId: null,
+    timeline: [
+      {
+        id: "evt_demo_1",
+        type: "saved",
+        description: "DEMO DATA: Sample saved founder entry",
+        timestamp: "2026-12-06T00:00:00.000Z",
+      },
+    ],
+    createdAt: "2026-12-06T00:00:00.000Z",
+    updatedAt: "2026-12-06T00:00:00.000Z",
+  },
+];

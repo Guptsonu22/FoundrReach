@@ -2,6 +2,12 @@ export type AppMode = "supabase" | "demo";
 
 export type DataConfidence = "high" | "medium" | "low";
 
+export type VerificationStatus =
+  | "Verified Public Source"
+  | "Partially Verified"
+  | "Unverified"
+  | "Demo Sample";
+
 export type EmailVerificationStatus =
   | "Unknown"
   | "Syntax Valid"
@@ -126,7 +132,9 @@ export interface StartupRecord {
   sourceUrls: string[];
   dataLastChecked: string;
   dataConfidence: DataConfidence;
+  verificationStatus?: VerificationStatus;
   isSampleSeed: boolean;
+  isDemoData?: boolean;
 }
 
 export interface FounderRecord {
@@ -137,7 +145,7 @@ export interface FounderRecord {
   role: string;
   publicProfileUrl?: string | null;
   profileAvailability: "Official Bio" | "Public Reference" | "Unavailable";
-  educationSummary: string;
+  educationSummary: string | null;
   priorCompanies: string[];
   backgroundSummary: string;
   domainFocus: string[];
@@ -154,7 +162,9 @@ export interface FounderRecord {
   sourceUrls: string[];
   dataLastChecked: string;
   dataConfidence: DataConfidence;
+  verificationStatus?: VerificationStatus;
   isCustom?: boolean;
+  isDemoData?: boolean;
 }
 
 export interface MatchingWeights {

@@ -294,8 +294,8 @@ export default function FounderDetailPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Source References & Public Profile
                 </p>
-                <div className="mt-2 flex flex-wrap gap-3">
-                  {founder.publicProfileUrl && (
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {founder.publicProfileUrl ? (
                     <a
                       href={founder.publicProfileUrl}
                       target="_blank"
@@ -305,6 +305,10 @@ export default function FounderDetailPage() {
                       {founder.profileAvailability}
                       <ExternalLink className="h-3 w-3" />
                     </a>
+                  ) : (
+                    <span className="text-xs text-slate-500">
+                      Individual profile URL: Unavailable (verified via company sources)
+                    </span>
                   )}
                   {founder.sourceUrls.map((url) => (
                     <a

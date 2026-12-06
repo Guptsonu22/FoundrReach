@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { DEMO_USER_ID } from "@/data";
 import {
   createServerSupabaseClient,
@@ -71,4 +72,18 @@ export async function getServerAuthUser(): Promise<AuthUser | null> {
 
 export function serializeDemoSessionCookie(payload: DemoSessionPayload): string {
   return encodeURIComponent(JSON.stringify(payload));
+}
+
+export async function requireAuthInLiveMode(): Promise<NextResponse | null> {
+  if (!isSupabaseConfigured()) {
+    return null;
+  }
+  const user = await getServerAuthUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
+  return null;
 }

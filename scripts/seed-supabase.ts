@@ -1,10 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { DEMO_SEED_FOUNDERS, DEMO_SEED_STARTUPS } from "../data/demo-seed.ts";
 import { SEED_FOUNDERS } from "../data/founders.ts";
 import { SEED_STARTUPS } from "../data/startups.ts";
 
 async function seedSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const includeDemo = process.argv.includes("--include-demo");
 
   if (!url || !serviceKey) {
     console.error(
@@ -17,7 +19,14 @@ async function seedSupabase() {
     auth: { persistSession: false },
   });
 
-  const startupRows = SEED_STARTUPS.map((s) => ({
+  const startupsToSeed = includeDemo
+    ? [...SEED_STARTUPS, ...DEMO_SEED_STARTUPS]
+    : SEED_STARTUPS;
+  const foundersToSeed = includeDemo
+    ? [...SEED_FOUNDERS, ...DEMO_SEED_FOUNDERS]
+    : SEED_FOUNDERS;
+
+  const startupRows = startupsToSeed.map((s) => ({
     id: s.id,
     slug: s.slug,
     name: s.name,
@@ -36,7 +45,9 @@ async function seedSupabase() {
     source_urls: s.sourceUrls,
     data_last_checked: s.dataLastChecked,
     data_confidence: s.dataConfidence,
+    verification_status: s.verificationStatus ?? "Verified Public Source",
     is_sample_seed: s.isSampleSeed,
+    is_demo_data: Boolean(s.isDemoData),
   }));
 
   const { error: startupErr } = await supabase
@@ -48,7 +59,7 @@ async function seedSupabase() {
     process.exit(1);
   }
 
-  const founderRows = SEED_FOUNDERS.map((f) => ({
+  const founderRows = foundersToSeed.map((f) => ({
     id: f.id,
     startup_id: f.startupId,
     full_name: f.fullName,
@@ -56,7 +67,7 @@ async function seedSupabase() {
     role: f.role,
     public_profile_url: f.publicProfileUrl ?? null,
     profile_availability: f.profileAvailability,
-    education_summary: f.educationSummary,
+    education_summary: f.educationSummary ?? null,
     prior_companies: f.priorCompanies,
     background_summary: f.backgroundSummary,
     domain_focus: f.domainFocus,
@@ -69,7 +80,9 @@ async function seedSupabase() {
     source_urls: f.sourceUrls,
     data_last_checked: f.dataLastChecked,
     data_confidence: f.dataConfidence,
+    verification_status: f.verificationStatus ?? "Verified Public Source",
     is_custom: false,
+    is_demo_data: Boolean(f.isDemoData),
   }));
 
   const { error: founderErr } = await supabase
@@ -82,7 +95,7 @@ async function seedSupabase() {
   }
 
   console.log(
-    `Successfully seeded ${startupRows.length} startups and ${founderRows.length} founders into Supabase.`
+    `Successfully seeded ${startupRows.length} startups and ${founderRows.length} founders into Supabase (includeDemo=${includeDemo}).`
   );
 }
 

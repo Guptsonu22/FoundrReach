@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed:check": "node --experimental-strip-types scripts/verify-seed.ts"
+    "seed:check": "node --experimental-strip-types scripts/verify-seed.ts",
+    "seed:attribution": "node --experimental-strip-types scripts/import-dataset.ts --export-attribution"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

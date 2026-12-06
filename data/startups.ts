@@ -1,6 +1,6 @@
 import type { StartupRecord } from "@/types";
 
-export const SEED_STARTUPS: StartupRecord[] = [
+const RAW_STARTUPS: Omit<StartupRecord, "verificationStatus" | "isDemoData">[] = [
   {
     id: "st_sarvam_ai",
     slug: "sarvam-ai",
@@ -618,3 +618,12 @@ export const SEED_STARTUPS: StartupRecord[] = [
     isSampleSeed: true,
   },
 ];
+
+export const SEED_STARTUPS: StartupRecord[] = RAW_STARTUPS.map((s) => ({
+  ...s,
+  verificationStatus:
+    s.dataConfidence === "high"
+      ? "Verified Public Source"
+      : "Partially Verified",
+  isDemoData: false,
+}));

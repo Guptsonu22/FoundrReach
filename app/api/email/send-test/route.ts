@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   appendOutboxRecord,
   getDirectoryData,
@@ -13,6 +14,8 @@ import {
 import { sendTestEmailSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const [outbox, safety] = await Promise.all([
       getOutboxList(),
@@ -28,6 +31,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const unauth = await requireAuthInLiveMode();
+  if (unauth) return unauth;
   try {
     const body = await req.json();
     const parsed = sendTestEmailSchema.safeParse(body);

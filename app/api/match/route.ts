@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
+import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   getDirectoryData,
   getUserProfileRecord,
   getUserSettingsRecord,
+  saveComputedMatches,
 } from "@/lib/database/repository";
 import { rankFoundersForProfile } from "@/lib/scoring/matcher";
 import { matchRequestSchema } from "@/lib/validation/schemas";
 
 export async function POST(req: Request) {
   try {
+    const unauth = await requireAuthInLiveMode();
+    if (unauth) return unauth;
+
     const body = await req.json().catch(() => ({}));
     const parsed = matchRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -36,6 +41,10 @@ export async function POST(req: Request) {
     const result = await rankFoundersForProfile(activeProfile, founders, startups, {
       weights,
       enableLocalEmbeddings,
+    });
+
+    await saveComputedMatches(result.matches).catch(() => {
+      // Non-blocking persistence in case match storage is unavailable
     });
 
     return NextResponse.json({

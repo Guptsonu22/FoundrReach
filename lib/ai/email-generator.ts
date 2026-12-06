@@ -188,7 +188,9 @@ export function generateGroundedColdEmail(params: {
   // Connection sentence built strictly from verified overlaps
   const sharedSchool =
     profile.university.trim() &&
-    founder.educationSummary.toLowerCase().includes(profile.university.trim().toLowerCase());
+    (founder.educationSummary ?? "")
+      .toLowerCase()
+      .includes(profile.university.trim().toLowerCase());
 
   let connectionSentence = "";
   if (sharedSchool && overlappingSkills.length > 0) {

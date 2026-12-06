@@ -39,8 +39,9 @@ npm run build         # Build production bundle
 ## 2. Optional: Connect Supabase (PostgreSQL + Auth)
 
 1. Create a new project in [Supabase](https://supabase.com).
-2. Open **SQL Editor** and execute the migration file:
+2. Open **SQL Editor** and execute both migration files in order:
    - [`supabase/migrations/001_initial_schema.sql`](../supabase/migrations/001_initial_schema.sql)
+   - [`supabase/migrations/002_phase2_schema_alignment.sql`](../supabase/migrations/002_phase2_schema_alignment.sql)
 3. Copy `.env.example` to `.env.local` and configure:
 
 ```env

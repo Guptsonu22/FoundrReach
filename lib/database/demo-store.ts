@@ -69,7 +69,8 @@ export function readDemoStore(): DemoStoreState {
       globalForDemo.__foundrreachDemoStore = merged;
       return merged;
     }
-  } catch {
+  } catch (err) {
+    console.error("Failed to read demo store:", err);
     // Fallback to in-memory state if filesystem is unavailable (e.g. serverless)
   }
 
@@ -82,7 +83,8 @@ export function writeDemoStore(nextState: DemoStoreState): DemoStoreState {
   globalForDemo.__foundrreachDemoStore = nextState;
   try {
     fs.writeFileSync(STORE_PATH, JSON.stringify(nextState, null, 2), "utf-8");
-  } catch {
+  } catch (err) {
+    console.error("Failed to write demo store:", err);
     // Read-only filesystem in serverless preview: keep in memory & browser localStorage
   }
   return nextState;
@@ -95,7 +97,8 @@ export function resetServerDemoStore(): DemoStoreState {
     if (fs.existsSync(STORE_PATH)) {
       fs.unlinkSync(STORE_PATH);
     }
-  } catch {
+  } catch (err) {
+    console.error("Failed to reset demo store:", err);
     // Ignore
   }
   return fresh;

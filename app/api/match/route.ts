@@ -43,8 +43,8 @@ export async function POST(req: Request) {
       enableLocalEmbeddings,
     });
 
-    await saveComputedMatches(result.matches).catch(() => {
-      // Non-blocking persistence in case match storage is unavailable
+    await saveComputedMatches(result.matches).catch((err) => {
+      console.error("Failed to persist computed matches:", err);
     });
 
     return NextResponse.json({

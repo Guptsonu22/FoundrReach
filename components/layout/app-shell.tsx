@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
             {mode === "demo"
-              ? "Sample data & browser persistence. Not persisted to production PostgreSQL."
+              ? "Sample data & local persistence. Not connected to PostgreSQL."
               : "Connected to Supabase PostgreSQL & Auth."}
           </p>
         </div>

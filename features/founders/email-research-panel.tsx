@@ -105,7 +105,7 @@ export function EmailResearchPanel({
         email: email.trim(),
         sourceUrl: sourceUrl.trim(),
         discoveryMethod,
-        verificationStatus: currentVerification?.status ?? "Syntax Valid",
+        verificationStatus: currentVerification?.status ?? "Unknown",
         mxRecordsSummary:
           currentVerification?.mxHosts.slice(0, 3).join(", ") || null,
       });

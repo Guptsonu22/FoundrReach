@@ -106,7 +106,6 @@ export default function LandingPage() {
                   <p className="text-2xl font-bold tabular-nums text-slate-900">
                     {SEED_FOUNDERS.length}
                   </p>
-                  <p className="text-2xl hidden" />
                   <p className="text-xs font-medium text-slate-600">
                     Verified founder profiles
                   </p>

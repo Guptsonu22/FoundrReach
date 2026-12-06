@@ -83,7 +83,7 @@ function EmailStudioInner() {
   const [deleteDialogId, setDeleteDialogId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("edit");
 
-  const testRecipient = manualRecipient ?? profile.email;
+  const testRecipient = manualRecipient || profile.email;
 
   const selectedMatch = useMemo(
     () => matches.find((m) => m.founder.id === effectiveFounderId) ?? matches[0],
@@ -637,16 +637,30 @@ function EmailStudioInner() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="test-recipient">Your Test Email Recipient</Label>
-                <Input
-                  id="test-recipient"
-                  type="email"
-                  value={testRecipient}
-                  onChange={(e) => setManualRecipient(e.target.value)}
-                  placeholder={profile.email}
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="test-recipient"
+                    type="email"
+                    value={manualRecipient ?? ""}
+                    onChange={(e) => setManualRecipient(e.target.value || null)}
+                    placeholder={profile.email}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setManualRecipient(null)}
+                    disabled={!manualRecipient}
+                  >
+                    Use profile email
+                  </Button>
+                </div>
                 <p className="text-[11px] text-slate-500">
-                  Any address other than your configured <code className="font-mono">TEST_EMAIL_TO</code>{" "}
-                  (or your demo profile email in simulated mode) is rejected with HTTP 403.
+                  Sending is restricted to your configured{" "}
+                  <code className="font-mono">TEST_EMAIL_TO</code>{" "}
+                  (or your demo profile email in simulated mode). Any other address is rejected with HTTP 403.
+                  Current recipient:{" "}
+                  <span className="font-mono text-slate-900">{testRecipient}</span>
                 </p>
               </div>
 

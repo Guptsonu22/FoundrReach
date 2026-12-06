@@ -115,48 +115,50 @@ export default function DataSourcingPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                  <th className="p-3 font-semibold">Cost Component</th>
-                  <th className="p-3 font-semibold">Lean / Free-First Pipeline</th>
-                  <th className="p-3 font-semibold">Hunter.io + NeverBounce</th>
-                  <th className="p-3 font-semibold">Apollo.io + ZeroBounce</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-700">
-                <tr>
-                  <td className="p-3 font-medium text-slate-900">1. Discovery Credits (1,000 founders)</td>
-                  <td className="p-3">$0 USD (Official team/careers pages + YC/VC directories)</td>
-                  <td className="p-3">Hunter Starter: $49/mo ($34/mo annual) for 2,000 credits (1 credit/find) = $24.50 USD amortized ($17.00 annual)</td>
-                  <td className="p-3">Apollo Basic: $65/mo ($49/mo annual) for 2,500 credits (1 credit/email) = $26.00 USD amortized ($19.60 annual)</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-medium text-slate-900">2. Verification Credits (1,000 checks)</td>
-                  <td className="p-3">$0 USD (RFC-style syntax + Node DNS MX lookup + catch-all caution)</td>
-                  <td className="p-3">NeverBounce PAYG: $8.00 USD/1,000 ($0.008/check); or Hunter Verifier at 0.5 credits/check = $12.25 USD amortized</td>
-                  <td className="p-3">ZeroBounce PAYG: min 2,000-credit pack at $39.00 USD upfront = $19.50 USD amortized per 1,000 (1,000 unused credits remain)</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-medium text-slate-900">3. Enrichment Costs</td>
-                  <td className="p-3">$0 USD (Public press & founder bios)</td>
-                  <td className="p-3">$0 USD (Included in Domain Search company/role fields)</td>
-                  <td className="p-3">$0 USD extra for email metadata (phone reveals cost 8 credits)</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-medium text-slate-900">4. Manual Research Time</td>
-                  <td className="p-3">~3 to 4 min/founder (~50 to 65 hours per 1,000 contacts)</td>
-                  <td className="p-3">~4 to 8 hours QA & source-checking per 1,000 contacts</td>
-                  <td className="p-3">~3 to 5 hours spot-checking bounce risk & founder roles</td>
-                </tr>
-                <tr className="bg-blue-50/60 font-semibold text-slate-900">
-                  <td className="p-3">Estimated Direct Cash Cost / 1,000 Founders</td>
-                  <td className="p-3">$0 USD (high manual research time)</td>
-                  <td className="p-3">$32.50 USD amortized ($57.00/mo upfront, or $49.00 single Hunter plan using 1,500 credits)</td>
-                  <td className="p-3">$39.10 to $45.50 USD amortized ($88 to $104 USD upfront for 1-month seat + 2k pack)</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="rounded-lg border border-slate-200 overflow-hidden">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                    <th className="p-3 font-semibold">Cost Component</th>
+                    <th className="p-3 font-semibold">Lean / Free-First Pipeline</th>
+                    <th className="p-3 font-semibold">Hunter.io + NeverBounce</th>
+                    <th className="p-3 font-semibold">Apollo.io + ZeroBounce</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-700">
+                  <tr>
+                    <td className="p-3 font-medium text-slate-900">1. Discovery Credits (1,000 founders)</td>
+                    <td className="p-3">$0 USD (Official team/careers pages + YC/VC directories)</td>
+                    <td className="p-3">Hunter Starter: $49/mo ($34/mo annual) for 2,000 credits (1 credit/find) = $24.50 USD amortized ($17.00 annual)</td>
+                    <td className="p-3">Apollo Basic: $65/mo ($49/mo annual) for 2,500 credits (1 credit/email) = $26.00 USD amortized ($19.60 annual)</td>
+                  </tr>
+                  <tr>
+                    <td className="p-3 font-medium text-slate-900">2. Verification Credits (1,000 checks)</td>
+                    <td className="p-3">$0 USD (RFC-style syntax + Node DNS MX lookup + catch-all caution)</td>
+                    <td className="p-3">NeverBounce PAYG: $8.00 USD/1,000 ($0.008/check); or Hunter Verifier at 0.5 credits/check = $12.25 USD amortized</td>
+                    <td className="p-3">ZeroBounce PAYG: min 2,000-credit pack at $39.00 USD upfront = $19.50 USD amortized per 1,000 (1,000 unused credits remain)</td>
+                  </tr>
+                  <tr>
+                    <td className="p-3 font-medium text-slate-900">3. Enrichment Costs</td>
+                    <td className="p-3">$0 USD (Public press & founder bios)</td>
+                    <td className="p-3">$0 USD (Included in Domain Search company/role fields)</td>
+                    <td className="p-3">$0 USD extra for email metadata (phone reveals cost 8 credits)</td>
+                  </tr>
+                  <tr>
+                    <td className="p-3 font-medium text-slate-900">4. Manual Research Time</td>
+                    <td className="p-3">~3 to 4 min/founder (~50 to 65 hours per 1,000 contacts)</td>
+                    <td className="p-3">~4 to 8 hours QA & source-checking per 1,000 contacts</td>
+                    <td className="p-3">~3 to 5 hours spot-checking bounce risk & founder roles</td>
+                  </tr>
+                  <tr className="bg-blue-50/60 font-semibold text-slate-900">
+                    <td className="p-3">Estimated Direct Cash Cost / 1,000 Founders</td>
+                    <td className="p-3">$0 USD (high manual research time)</td>
+                    <td className="p-3">$32.50 USD amortized ($57.00/mo upfront, or $49.00 single Hunter plan using 1,500 credits)</td>
+                    <td className="p-3">$39.10 to $45.50 USD amortized ($88 to $104 USD upfront for 1-month seat + 2k pack)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950 flex items-start gap-2">

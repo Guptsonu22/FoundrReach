@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import { computeProfileCompletion } from "@/lib/validation/profile-completion";
 import { formatDateTimeShort } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { OutreachStatus } from "@/types";
 
 const PIPELINE_STATUSES: { status: OutreachStatus; label: string }[] = [
@@ -252,18 +253,22 @@ export default function DashboardPage() {
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label}>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <Card key={card.label} className="overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between pb-3">
                 <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {card.label}
                 </CardTitle>
-                <Icon className="h-4 w-4 text-blue-600" />
+                <div className="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                  <Icon className="h-4 w-4" />
+                </div>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold tabular-nums text-slate-900">
-                  {card.value}
-                </p>
-                <p className="mt-1 text-xs text-slate-600">{card.sub}</p>
+                <div className="space-y-1">
+                  <p className="text-3xl font-bold tabular-nums text-slate-900">
+                    {card.value}
+                  </p>
+                  <p className="text-xs text-slate-600">{card.sub}</p>
+                </div>
               </CardContent>
             </Card>
           );
@@ -281,15 +286,21 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
             {PIPELINE_STATUSES.map(({ status, label }) => {
               const count = outreach.filter((o) => o.status === status).length;
+              const isActive = status === "Saved" || status === "Draft" || status === "Ready for review";
               return (
                 <div
                   key={status}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-center"
+                  className={cn(
+                    "rounded-lg border p-2.5 text-center transition-colors",
+                    isActive
+                      ? "border-blue-200 bg-blue-50/60"
+                      : "border-slate-200 bg-slate-50/70"
+                  )}
                 >
-                  <span className="block text-[11px] font-medium text-slate-600">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     {label}
                   </span>
                   <span className="mt-0.5 block text-xl font-bold tabular-nums text-slate-900">

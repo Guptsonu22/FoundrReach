@@ -352,7 +352,6 @@ export default function SettingsPage() {
 
   return (
     <SettingsFormContent
-      key={JSON.stringify(settings)}
       initialSettings={settings}
       mode={mode}
       emailSafety={emailSafety}

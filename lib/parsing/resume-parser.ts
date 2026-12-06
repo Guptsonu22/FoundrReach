@@ -137,8 +137,19 @@ export function validateResumeFileMeta(
     };
   }
 
-  const lower = fileName.toLowerCase();
-  if (lower.endsWith(".pdf") || mimeType === "application/pdf") {
+  const lower = fileName.trim().toLowerCase();
+  const hasExplicitExt = /\.[^./\\]+$/.test(lower);
+  const isPdf =
+    lower.endsWith(".pdf") || (!hasExplicitExt && mimeType === "application/pdf");
+  const isDocx =
+    lower.endsWith(".docx") ||
+    (!hasExplicitExt &&
+      mimeType ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  const isTxt =
+    lower.endsWith(".txt") || (!hasExplicitExt && mimeType === "text/plain");
+
+  if (isPdf) {
     if (bytes && bytes.length >= 4) {
       const header = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
       if (header !== "%PDF") {
@@ -151,10 +162,7 @@ export function validateResumeFileMeta(
     return { valid: true, fileType: "pdf" };
   }
 
-  if (
-    lower.endsWith(".docx") ||
-    mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  ) {
+  if (isDocx) {
     if (bytes && bytes.length >= 2) {
       if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
         return {
@@ -166,7 +174,7 @@ export function validateResumeFileMeta(
     return { valid: true, fileType: "docx" };
   }
 
-  if (lower.endsWith(".txt") || mimeType === "text/plain") {
+  if (isTxt) {
     return { valid: true, fileType: "txt" };
   }
 

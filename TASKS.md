@@ -113,6 +113,6 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Sync `app/(app)/data-sourcing/page.tsx` metrics & pricing table and update `README.md`, `docs/DATABASE_SOURCING.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, and `docs/DEMO_GUIDE.md` against all Phases 1–7 code and migrations (`001`–`003`)
 
 ### Phase 9: QA, Testing & Deployment
-- [x] Write and pass Vitest suite (`60/60` tests across 15 files), `typecheck`, `lint`, `seed:check`, and `next build`
-- [x] Deploy live Demo Mode build to Vercel (`https://foundrreach.vercel.app`)
-- [ ] Optional user action: configure Supabase + `TEST_EMAIL_TO` + SMTP env vars for persistent cloud DB and real test emails
+- [x] Run full Phase 9 QA audit: static dead-link & button-handler checks, `AppShell` mobile drawer / `AuthForm` / `404` / `Error` UI tests (`tests/phase9-qa-audit.test.ts`, `tests/phase9-qa-ui.test.tsx`), `typecheck`, `lint`, `test`, `seed:check`, and `next build`
+- [x] Prepare `.env.example`, Supabase migration instructions (`001`–`003`), seed data instructions, Vercel config/deployment, GitHub README, Demo login instructions, and `FINAL_SUBMISSION_CHECKLIST.md`
+- [ ] Optional human setup: configure Supabase keys + run `001`–`003` migrations/`seed-supabase.ts` and `TEST_EMAIL_TO` + `SMTP_*` env vars for persistent cloud DB and real SMTP test sending

@@ -20,6 +20,10 @@ npm run dev
 
 Open `http://localhost:3000`, click **Open Demo Workspace** (or **Launch Demo**), and explore the full onboarding, matching, email drafting, and outreach workflows.
 
+### Demo Login Instructions
+- **Instant Demo Login:** On `/`, click **Open Demo Workspace** (or **Launch Demo** in the header), or navigate to `/login` or `/signup` and click **Continue in Demo Mode**. This sets the `foundrreach_demo_session` cookie for `Aarav Sharma (Sample Demo Profile)` (`demo-applicant@foundrreach.local`) with full access to onboarding, discovery, matching, Email Studio, and outreach tracking.
+- **Email/Password Demo Login (No Supabase):** If Supabase env keys are unset, submitting any valid email + password (`>= 6` chars) on `/signup` or `/login` initializes a Demo session under that name/email.
+
 ---
 
 ## 2. Optional Environment Configuration (`.env.local`)
@@ -109,3 +113,18 @@ To verify the compiled production server locally:
 npm run build
 npx next start
 ```
+
+---
+
+## 5. Vercel Deployment
+
+1. Configuration is included in [`vercel.json`](../vercel.json) (`framework: "nextjs"`, `maxDuration: 30` on `/api/match` and `/api/resume/parse`) and [`next.config.ts`](../next.config.ts) (`outputFileTracingExcludes` strips `onnxruntime-node` and `sharp` from serverless bundles so deployments fit Vercel Hobby limits and automatically use deterministic TF-IDF fallback).
+2. Deploy via CLI:
+
+```bash
+vercel login
+vercel link
+vercel deploy --prod
+```
+
+3. For Demo Mode hosting, zero environment variables are required. To enable persistent cloud database + Auth or real test emails on Vercel, configure `.env.example` variables in **Vercel -> Settings -> Environment Variables**, run all three Supabase SQL migrations + `seed-supabase.ts`, and redeploy.

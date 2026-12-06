@@ -22,7 +22,28 @@ npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000` and click **Open Demo Workspace** to evaluate all workflows immediately, or follow [`docs/SETUP.md`](./docs/SETUP.md) to connect Supabase and safe SMTP test delivery.
+Visit `http://localhost:3000` (or [`foundrreach.vercel.app`](https://foundrreach.vercel.app)) and click **Open Demo Workspace** to evaluate all workflows immediately, or follow [`docs/SETUP.md`](./docs/SETUP.md) to connect Supabase and safe SMTP test delivery.
+
+### Demo Login Instructions
+
+- **One-Click Demo Access:** Click **Open Demo Workspace** (landing hero) or **Launch Demo** (header) on `/`, or click **Continue in Demo Mode** on `/login` or `/signup`.
+- **Default Sample Profile:** Logs into a cookie-backed Demo session (`foundrreach_demo_session`) pre-loaded with `Aarav Sharma (Sample Demo Profile)` (`demo-applicant@foundrreach.local`, `IIT Bombay`) and isolated workspace storage.
+- **Custom Demo Sign-Up / Sign-In:** When Supabase environment variables are unset, `/signup` and `/login` accept any valid email and password (`>= 6` characters) so you can create an isolated local Demo session cleanly.
+
+---
+
+## Vercel Deployment
+
+FoundrReach ships pre-configured with [`vercel.json`](./vercel.json) and [`next.config.ts`](./next.config.ts) (`outputFileTracingExcludes` keeps serverless functions within Vercel hobby size limits by automatically routing recommendations through deterministic TF-IDF fallback on Vercel):
+
+```bash
+npm i -g vercel
+vercel login
+vercel link
+vercel deploy --prod
+```
+
+For Demo Mode deployment on Vercel, no environment variables are required. To upgrade a Vercel deployment to persistent cloud storage or real self-test SMTP delivery, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TEST_EMAIL_TO`, and `SMTP_*` inside **Vercel Project Settings -> Environment Variables** (`NEXT_PUBLIC_APP_MODE=auto`) and redeploy.
 
 ---
 
@@ -31,7 +52,7 @@ Visit `http://localhost:3000` and click **Open Demo Workspace** to evaluate all 
 ```bash
 npm run typecheck         # TypeScript static verification
 npm run lint              # ESLint checks
-npm run test              # Vitest suite (15 test files)
+npm run test              # Vitest suite (17 test files)
 npm run seed:check        # Dataset provenance & schema integrity check
 npm run seed:attribution  # Source attribution coverage audit
 npm run build             # Production Next.js App Router build
@@ -48,6 +69,7 @@ npm run build             # Production Next.js App Router build
 | [`docs/DATABASE_SOURCING.md`](./docs/DATABASE_SOURCING.md) | Verification rules, null-for-unknown policy, separated demo dataset (`data/demo-seed.ts`), and SQL migrations (`001`–`003`) |
 | [`docs/SETUP.md`](./docs/SETUP.md) | Environment configuration, Supabase migrations, CLI seed/import scripts, and `TEST_EMAIL_TO` safety rules |
 | [`docs/DEMO_GUIDE.md`](./docs/DEMO_GUIDE.md) | Step-by-step product walkthrough across all pages and safety checks |
+| [`FINAL_SUBMISSION_CHECKLIST.md`](./FINAL_SUBMISSION_CHECKLIST.md) | Proofr deliverable audit, QA test coverage, and remaining optional credential setup |
 
 ---
 

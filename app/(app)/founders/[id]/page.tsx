@@ -29,6 +29,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmailResearchPanel } from "@/features/founders/email-research-panel";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
+import {
+  getCategoryBadgeVariant,
+  getCompatibilityCategory,
+  normalizeWeightsClient,
+} from "@/lib/scoring/categories";
 import { getInitials } from "@/lib/utils";
 
 function ScoreBar({ label, value }: { label: string; value: number }) {
@@ -57,6 +62,7 @@ export default function FounderDetailPage() {
     matches,
     founders,
     startups,
+    settings,
     outreach,
     upsertOutreach,
     deleteOutreach,
@@ -147,6 +153,9 @@ export default function FounderDetailPage() {
   }
 
   const { founder, startup, score, explanation, engineUsed } = match;
+  const activeWeights = normalizeWeightsClient(settings?.matchingWeights);
+  const category =
+    score.compatibilityCategory ?? getCompatibilityCategory(score.overall);
 
   return (
     <div className="space-y-6">
@@ -247,14 +256,19 @@ export default function FounderDetailPage() {
               </div>
             </div>
 
-            <div className="shrink-0 rounded-xl border border-blue-200 bg-blue-50/70 px-5 py-4 text-center">
+            <div className="shrink-0 rounded-xl border border-blue-200 bg-blue-50/70 px-5 py-4 text-center space-y-1">
               <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
                 Compatibility
               </p>
-              <p className="mt-1 text-3xl font-extrabold tabular-nums text-blue-900">
+              <p className="text-3xl font-extrabold tabular-nums text-blue-900">
                 {score.overall}%
               </p>
-              <p className="mt-0.5 text-[11px] font-mono text-blue-700">
+              <div>
+                <Badge variant={getCategoryBadgeVariant(category)}>
+                  {category}
+                </Badge>
+              </div>
+              <p className="pt-0.5 text-[11px] font-mono text-blue-700">
                 {engineUsed}
               </p>
             </div>
@@ -275,14 +289,20 @@ export default function FounderDetailPage() {
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <ScoreBar label="Semantic Similarity (50%)" value={score.semantic} />
-                <ScoreBar label="Skill Overlap (25%)" value={score.skills} />
                 <ScoreBar
-                  label="Industry & Interest (15%)"
+                  label={`Semantic Similarity (${Math.round(activeWeights.semantic * 100)}%)`}
+                  value={score.semantic}
+                />
+                <ScoreBar
+                  label={`Skill Overlap (${Math.round(activeWeights.skills * 100)}%)`}
+                  value={score.skills}
+                />
+                <ScoreBar
+                  label={`Industry & Interest (${Math.round(activeWeights.industryInterest * 100)}%)`}
                   value={score.industryInterest}
                 />
                 <ScoreBar
-                  label="Location & Career Fit (10%)"
+                  label={`Location & Career Fit (${Math.round(activeWeights.locationCareer * 100)}%)`}
                   value={score.locationCareer}
                 />
               </div>
@@ -298,20 +318,45 @@ export default function FounderDetailPage() {
                 </ul>
               </div>
 
-              {explanation.overlappingSkills.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="mb-1.5 text-xs font-semibold text-slate-600">
-                    Overlapping Skills
+                    Matching Skills
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {explanation.overlappingSkills.map((s) => (
-                      <Badge key={s} variant="blue">
-                        {s}
-                      </Badge>
-                    ))}
-                  </div>
+                  {explanation.overlappingSkills.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {explanation.overlappingSkills.map((s) => (
+                        <Badge key={s} variant="blue">
+                          {s}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      No direct skill overlap verified
+                    </p>
+                  )}
                 </div>
-              )}
+
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-slate-600">
+                    Shared Interests
+                  </p>
+                  {explanation.overlappingInterests.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {explanation.overlappingInterests.map((interest) => (
+                        <Badge key={interest} variant="secondary">
+                          {interest}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      No direct shared interests verified
+                    </p>
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
 

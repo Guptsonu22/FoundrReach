@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { getInitials } from "@/lib/utils";
+import {
+  getCategoryBadgeVariant,
+  getCompatibilityCategory,
+} from "@/lib/scoring/categories";
 import type { FounderMatchResult, OutreachRecord } from "@/types";
 
 function getVerificationBadgeVariant(status: string) {
@@ -67,6 +71,16 @@ export function FounderCard({
             <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold tabular-nums text-blue-800">
               {score.overall}% match
             </span>
+            <Badge
+              variant={getCategoryBadgeVariant(
+                score.compatibilityCategory ??
+                  getCompatibilityCategory(score.overall)
+              )}
+              className="text-[10px]"
+            >
+              {score.compatibilityCategory ??
+                getCompatibilityCategory(score.overall)}
+            </Badge>
             {outreachRecord && (
               <Badge variant="outline" className="text-[10px]">
                 {outreachRecord.status}

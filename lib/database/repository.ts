@@ -5,6 +5,7 @@ import {
   SEED_FOUNDERS,
   SEED_STARTUPS,
 } from "@/data";
+import { getCompatibilityCategory } from "@/lib/scoring/matcher";
 import { getServerAuthUser, safeGetCookies } from "@/lib/auth/session";
 import {
   getMergedStartupsAndFounders,
@@ -350,6 +351,9 @@ export async function getSavedMatches(): Promise<FounderMatchResult[]> {
             skills: Number(row.skill_score),
             industryInterest: Number(row.industry_score),
             locationCareer: Number(row.location_score),
+            compatibilityCategory: getCompatibilityCategory(
+              Number(row.overall_score)
+            ),
           },
           explanation: {
             whyRelevant: row.explanation,

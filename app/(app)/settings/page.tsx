@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { DEFAULT_WEIGHTS } from "@/lib/scoring/categories";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import type { AppSettings, EmailSafetyConfig, EmailTone } from "@/types";
 
@@ -68,12 +69,29 @@ function SettingsFormContent({
       <form onSubmit={handleSave} className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>AI Matching Engine Weights</CardTitle>
-            <CardDescription>
-              Weights are normalized automatically (current sum:{" "}
-              {totalRawWeight.toFixed(2)}). Default: 0.50 semantic, 0.25 skills,
-              0.15 industry/interest, 0.10 location/career.
-            </CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle>AI Matching Engine Weights</CardTitle>
+                <CardDescription>
+                  Weights are normalized automatically (current sum:{" "}
+                  {totalRawWeight.toFixed(2)}). Default: 0.50 semantic, 0.25 skills,
+                  0.15 industry/interest, 0.10 location/career.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    matchingWeights: { ...DEFAULT_WEIGHTS },
+                  })
+                }
+              >
+                Reset Default Weights
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -161,6 +179,15 @@ function SettingsFormContent({
                 />
               </div>
             </div>
+
+            {totalRawWeight <= 0 && (
+              <p
+                role="alert"
+                className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+              >
+                All weights are currently 0. Saving will fall back to default 50/25/15/10 scoring weights.
+              </p>
+            )}
 
             <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div>

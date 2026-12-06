@@ -40,6 +40,22 @@ const STOPWORDS = new Set([
   "india",
   "indian",
   "team",
+  "want",
+  "join",
+  "work",
+  "working",
+  "career",
+  "goals",
+  "looking",
+  "seeking",
+  "role",
+  "roles",
+  "passionate",
+  "experienced",
+  "early",
+  "stage",
+  "startup",
+  "startups",
 ]);
 
 const TOKEN_SYNONYMS: Record<string, string> = {

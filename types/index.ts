@@ -174,12 +174,19 @@ export interface MatchingWeights {
   locationCareer: number;
 }
 
+export type CompatibilityCategory =
+  | "Strong Match"
+  | "Good Fit"
+  | "Moderate Fit"
+  | "Low Compatibility";
+
 export interface MatchScoreBreakdown {
   overall: number;
   semantic: number;
   skills: number;
   industryInterest: number;
   locationCareer: number;
+  compatibilityCategory?: CompatibilityCategory;
 }
 
 export interface MatchExplanation {

@@ -7,8 +7,12 @@ import type {
   StartupRecord,
   UserProfile,
 } from "@/types";
-import { computeTransformerSimilarities } from "@/lib/ai/embeddings";
+import {
+  computeTransformerSimilarities,
+  type FeatureExtractionPipeline,
+} from "@/lib/ai/embeddings";
 import { computeTfidfSimilarities, normalizePhrase, tokenizeText } from "@/lib/scoring/tfidf";
+import { getCompatibilityCategory } from "@/lib/scoring/categories";
 
 export const DEFAULT_MATCHING_WEIGHTS: MatchingWeights = {
   semantic: 0.5,
@@ -16,6 +20,8 @@ export const DEFAULT_MATCHING_WEIGHTS: MatchingWeights = {
   industryInterest: 0.15,
   locationCareer: 0.1,
 };
+
+export { getCompatibilityCategory };
 
 export function normalizeWeights(weights?: Partial<MatchingWeights>): MatchingWeights {
   const merged: MatchingWeights = {
@@ -102,13 +108,16 @@ function findOverlappingTerms(userTerms: string[], targetTerms: string[], target
 
     const termTokens = tokenizeText(clean);
     const directSetHit = normalizedTargetSet.has(norm);
-    const partialPhraseHit =
+    const longSubstringHit =
+      norm.length >= 4 &&
       Array.from(normalizedTargetSet).some(
-        (target) => target.includes(norm) || norm.includes(target)
-      ) ||
-      (termTokens.length > 0 && termTokens.every((t) => targetTokens.has(t)));
+        (target) =>
+          target.length >= 4 && (target.includes(norm) || norm.includes(target))
+      );
+    const tokenOverlapHit =
+      termTokens.length > 0 && termTokens.every((t) => targetTokens.has(t));
 
-    if (directSetHit || partialPhraseHit) {
+    if (directSetHit || longSubstringHit || tokenOverlapHit) {
       seen.add(norm);
       matches.push(clean);
     }
@@ -165,6 +174,8 @@ function computeIndustryInterestOverlap(
 
   const explicitMatches = findOverlappingTerms(profile.interests, targetTerms, targetCorpus);
   const goalTokens = new Set(tokenizeText(profile.careerGoals));
+  const targetTermsCorpus = targetTerms.join(" ");
+  const targetTermTokens = new Set(tokenizeText(targetTermsCorpus));
   const corpusTokens = new Set(tokenizeText(targetCorpus));
 
   let goalHits = 0;
@@ -184,7 +195,9 @@ function computeIndustryInterestOverlap(
   const overlappingInterests =
     explicitMatches.length > 0
       ? explicitMatches
-      : userInterests.filter((t) => corpusTokens.has(normalizePhrase(t))).slice(0, 3);
+      : userInterests
+          .filter((t) => targetTermTokens.has(normalizePhrase(t)))
+          .slice(0, 3);
 
   return {
     score: Math.round(combined * 100),
@@ -275,9 +288,15 @@ function buildExplanation(
   overlappingSkills: string[],
   overlappingInterests: string[],
   matchedCharacteristics: string[],
-  semanticPct: number
+  scoreBreakdown: MatchScoreBreakdown,
+  weights: MatchingWeights,
+  engineUsed: "all-MiniLM-L6-v2" | "tfidf-cosine-fallback"
 ): MatchExplanation {
   const supportingEvidence: string[] = [];
+
+  supportingEvidence.push(
+    `Score breakdown (${engineUsed}): ${scoreBreakdown.semantic}% semantic (${Math.round(weights.semantic * 100)}%) + ${scoreBreakdown.skills}% skills (${Math.round(weights.skills * 100)}%) + ${scoreBreakdown.industryInterest}% industry/interest (${Math.round(weights.industryInterest * 100)}%) + ${scoreBreakdown.locationCareer}% location/career (${Math.round(weights.locationCareer * 100)}%) = ${scoreBreakdown.overall}% overall.`
+  );
 
   if (overlappingSkills.length > 0) {
     supportingEvidence.push(
@@ -286,15 +305,19 @@ function buildExplanation(
   }
   if (overlappingInterests.length > 0) {
     supportingEvidence.push(
-      `Your stated interests (${overlappingInterests.join(", ")}) align with ${startup.industry} / ${startup.subSector}.`
+      `Shared interests (${overlappingInterests.join(", ")}) align with ${startup.industry}${startup.subSector ? ` / ${startup.subSector}` : ""}.`
     );
   }
   if (matchedCharacteristics.length > 0) {
     supportingEvidence.push(matchedCharacteristics.join(" | "));
   }
-  if (supportingEvidence.length === 0) {
+  if (
+    overlappingSkills.length === 0 &&
+    overlappingInterests.length === 0 &&
+    matchedCharacteristics.length === 0
+  ) {
     supportingEvidence.push(
-      `Semantic text comparison (${semanticPct}%) between your profile and ${founder.fullName}'s work at ${startup.name} (${startup.stage}, ${startup.indiaHub}).`
+      `Direct semantic cosine comparison (${scoreBreakdown.semantic}%) against ${founder.fullName}'s public profile at ${startup.name} (${startup.stage}, ${startup.indiaHub}).`
     );
   }
 
@@ -305,10 +328,10 @@ function buildExplanation(
     whyRelevant = `${startup.name} builds with ${overlappingSkills.slice(0, 3).join(", ")}, giving you a concrete technical bridge when reaching out to ${founder.fullName}.`;
   } else if (overlappingInterests.length > 0) {
     whyRelevant = `Your interest in ${overlappingInterests.slice(0, 2).join(", ")} aligns directly with ${startup.name}'s ${startup.subSector} mission.`;
-  } else if (!profile.skills.length && !profile.interests.length && !profile.careerGoals.trim()) {
+  } else if (!profile.skills.length && !profile.interests.length && !profile.careerGoals.trim() && !profile.headline.trim()) {
     whyRelevant = `Profile background is still sparse. Add your skills, experience, or career goals to compute stronger personalized relevance with ${founder.fullName}.`;
   } else {
-    whyRelevant = `Profile themes align moderately (${semanticPct}% semantic similarity) with ${founder.fullName}'s background in ${founder.domainFocus.slice(0, 2).join(" & ")} at ${startup.name}.`;
+    whyRelevant = `Profile themes align with ${founder.fullName}'s background in ${founder.domainFocus.slice(0, 2).join(" & ") || startup.industry} at ${startup.name} (${scoreBreakdown.semantic}% cosine similarity).`;
   }
 
   return {
@@ -327,6 +350,7 @@ export async function rankFoundersForProfile(
   options?: {
     weights?: Partial<MatchingWeights>;
     enableLocalEmbeddings?: boolean;
+    customExtractor?: FeatureExtractionPipeline;
   }
 ): Promise<{
   matches: FounderMatchResult[];
@@ -350,6 +374,7 @@ export async function rankFoundersForProfile(
   if (userDoc.trim().length > 0) {
     const transformerResult = await computeTransformerSimilarities(userDoc, founderDocs, {
       enabled: options?.enableLocalEmbeddings,
+      extractor: options?.customExtractor,
     });
     if (transformerResult) {
       semanticScores = transformerResult.similarities;
@@ -365,9 +390,9 @@ export async function rankFoundersForProfile(
   const computedAt = new Date().toISOString();
 
   const matches: FounderMatchResult[] = validPairs.map(({ founder, startup }, idx) => {
-    // Stretch cosine range cleanly into 0-100 without fabricating artificial floor
+    // True clamped cosine similarity scaled strictly to 0-100 without fabrication or boost
     const rawSemantic = semanticScores[idx] ?? 0;
-    const semanticPct = Math.round(Math.min(1, Math.max(0, rawSemantic * 1.35)) * 100);
+    const semanticPct = Math.round(Math.min(1, Math.max(0, rawSemantic)) * 100);
 
     const skillEval = computeSkillOverlap(profile, founder, startup);
     const interestEval = computeIndustryInterestOverlap(profile, founder, startup);
@@ -386,6 +411,7 @@ export async function rankFoundersForProfile(
       skills: skillEval.score,
       industryInterest: interestEval.score,
       locationCareer: locationCareerEval.score,
+      compatibilityCategory: getCompatibilityCategory(overall),
     };
 
     const explanation = buildExplanation(
@@ -395,7 +421,9 @@ export async function rankFoundersForProfile(
       skillEval.overlappingSkills,
       interestEval.overlappingInterests,
       locationCareerEval.matchedCharacteristics,
-      semanticPct
+      score,
+      weights,
+      engineUsed
     );
 
     return {

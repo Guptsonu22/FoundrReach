@@ -18,8 +18,16 @@ import { getInitials } from "@/lib/utils";
 import type { FounderMatchResult, OutreachRecord } from "@/types";
 
 function getVerificationBadgeVariant(status: string) {
-  if (status === "MX Validated" || status === "Provider Verified") return "success";
-  if (status === "Syntax Valid") return "blue";
+  if (
+    status === "MX Validated" ||
+    status === "Provider Verified" ||
+    status === "Verified Public Source"
+  ) {
+    return "success";
+  }
+  if (status === "Syntax Valid" || status === "Partially Verified") {
+    return "blue";
+  }
   if (status === "Risky") return "destructive";
   return "secondary";
 }
@@ -70,15 +78,25 @@ export function FounderCard({
 
       <CardContent className="flex-1 space-y-3 pb-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
+          <Link
+            href={`/startups/${startup.id}`}
+            className="inline-flex items-center gap-1 font-semibold text-slate-800 hover:text-primary hover:underline"
+          >
             <Building2 className="h-3.5 w-3.5 text-slate-400" />
             {startup.name}
-          </span>
+          </Link>
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3.5 w-3.5 text-slate-400" />
             {startup.indiaHub}
           </span>
           <Badge variant="secondary">{startup.stage}</Badge>
+          <Badge
+            variant={getVerificationBadgeVariant(
+              founder.verificationStatus ?? "Verified Public Source"
+            )}
+          >
+            {founder.verificationStatus ?? "Verified Public Source"}
+          </Badge>
         </div>
 
         <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
@@ -95,7 +113,7 @@ export function FounderCard({
           </div>
         )}
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-[11px] space-y-1">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-[11px] space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium text-slate-600">Email status:</span>
             <Badge variant={getVerificationBadgeVariant(founder.emailVerificationStatus)}>
@@ -113,6 +131,37 @@ export function FounderCard({
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span>Personal founder email unavailable</span>
               </>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-1.5 text-[10px] text-slate-500">
+            <span>
+              Source:{" "}
+              {founder.sourceUrls[0] ? (
+                <a
+                  href={founder.sourceUrls[0]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-slate-700 hover:text-primary hover:underline"
+                >
+                  {founder.sourceUrls[0].replace(/^https?:\/\//, "")}
+                </a>
+              ) : (
+                "Official record"
+              )}{" "}
+              · {founder.dataLastChecked}
+            </span>
+            {founder.publicProfileUrl ? (
+              <a
+                href={founder.publicProfileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
+              >
+                {founder.profileAvailability}
+                <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            ) : (
+              <span>Public profile unavailable</span>
             )}
           </div>
         </div>

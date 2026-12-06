@@ -93,8 +93,8 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Build pre-save editable confirmation screen (`features/profile/resume-confirmation-panel.tsx`), profile completion indicator (`lib/validation/profile-completion.ts`, `features/profile/profile-completion-card.tsx`), 3-step onboarding wizard (`app/(app)/onboarding/page.tsx`), and manual profile/experience/role/city editor (`features/profile/profile-editor.tsx`)
 
 ### Phase 4: Startup & Founder Discovery
-- [x] Build startup discovery directory with search, filters, and sourced custom-startup creation
-- [x] Build founder directory cards, detail profiles, and DNS MX email discovery/research workflow
+- [x] Build startup discovery directory (`app/(app)/startups/page.tsx`) with search, industry, location, stage, technology filters, empty/error states, sourced custom-startup CRUD (`POST` & `DELETE /api/startups`), and dedicated startup detail pages (`app/(app)/startups/[id]/page.tsx`)
+- [x] Build founder directory cards (`features/founders/founder-card.tsx`), detail profiles (`app/(app)/founders/[id]/page.tsx`), verified official bio/public profile links, data provenance badges, save/bookmark actions, and non-fabricated bio handling
 
 ### Phase 5: AI Matching Engine & Recommendations
 - [x] Implement Transformers.js `all-MiniLM-L6-v2` embeddings + TF-IDF cosine fallback
@@ -112,6 +112,6 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Write `docs/METHODOLOGY.md`, `docs/DATABASE_SOURCING.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, `docs/DEMO_GUIDE.md`, and `README.md`
 
 ### Phase 9: QA, Testing & Deployment
-- [x] Write and pass Vitest suite (`35/35` tests across 9 files), `typecheck`, `lint`, `seed:check`, and `next build`
+- [x] Write and pass Vitest suite (`42/42` tests across 11 files), `typecheck`, `lint`, `seed:check`, and `next build`
 - [x] Deploy live Demo Mode build to Vercel (`https://foundrreach.vercel.app`)
 - [ ] Optional user action: configure Supabase + `TEST_EMAIL_TO` + SMTP env vars for persistent cloud DB and real test emails

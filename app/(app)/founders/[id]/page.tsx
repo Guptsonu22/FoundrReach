@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
   Bookmark,
   BookmarkCheck,
@@ -13,6 +14,7 @@ import {
   GraduationCap,
   Mail,
   MapPin,
+  RefreshCw,
   Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -51,10 +53,12 @@ export default function FounderDetailPage() {
   const founderId = params?.id;
   const {
     loading,
+    error,
     matches,
     outreach,
     upsertOutreach,
     deleteOutreach,
+    refreshAll,
   } = useFoundrReach();
 
   const match = useMemo(
@@ -73,6 +77,31 @@ export default function FounderDetailPage() {
         <Skeleton className="h-44 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-red-200 bg-red-50/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-900">
+            <AlertCircle className="h-5 w-5" />
+            Unable to load founder profile
+          </CardTitle>
+          <CardDescription className="text-red-800">{error}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex items-center gap-3">
+          <Button type="button" variant="outline" onClick={() => void refreshAll()}>
+            <RefreshCw className="h-4 w-4" />
+            Retry
+          </Button>
+          <Link href="/founders">
+            <Button type="button" variant="ghost">
+              Back to Founders
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -154,15 +183,27 @@ export default function FounderDetailPage() {
                     {founder.fullName}
                   </h1>
                   <Badge variant="blue">{founder.role}</Badge>
+                  <Badge
+                    variant={
+                      founder.verificationStatus === "Verified Public Source"
+                        ? "success"
+                        : "blue"
+                    }
+                  >
+                    {founder.verificationStatus ?? "Verified Public Source"}
+                  </Badge>
                   <Badge variant="outline">
                     Confidence: {founder.dataConfidence}
                   </Badge>
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                  <Link
+                    href={`/startups/${startup.id}`}
+                    className="inline-flex items-center gap-1.5 font-medium text-slate-800 hover:text-primary hover:underline"
+                  >
                     <Building2 className="h-4 w-4 text-slate-400" />
                     {startup.name} ({startup.stage})
-                  </span>
+                  </Link>
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="h-4 w-4 text-slate-400" />
                     {startup.headquarters}
@@ -173,7 +214,8 @@ export default function FounderDetailPage() {
                   </span>
                 </p>
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-700">
-                  {founder.backgroundSummary}
+                  {founder.backgroundSummary.trim() ||
+                    "Public biography unavailable in verified sources."}
                 </p>
               </div>
             </div>
@@ -332,10 +374,19 @@ export default function FounderDetailPage() {
         <div className="space-y-6 lg:col-span-5">
           <Card>
             <CardHeader>
-              <CardTitle>Company Overview: {startup.name}</CardTitle>
-              <CardDescription>
-                {startup.industry} / {startup.subSector}
-              </CardDescription>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <CardTitle>Company Overview: {startup.name}</CardTitle>
+                  <CardDescription>
+                    {startup.industry} / {startup.subSector}
+                  </CardDescription>
+                </div>
+                <Link href={`/startups/${startup.id}`}>
+                  <Button type="button" variant="outline" size="sm">
+                    Startup Details
+                  </Button>
+                </Link>
+              </div>
             </CardHeader>
             <CardContent className="space-y-3 text-xs leading-relaxed text-slate-700">
               <p>{startup.description}</p>
@@ -347,6 +398,10 @@ export default function FounderDetailPage() {
                 <p>
                   <strong className="text-slate-900">Hiring Relevance:</strong>{" "}
                   {startup.hiringRelevance}
+                </p>
+                <p>
+                  <strong className="text-slate-900">Company Contact:</strong>{" "}
+                  {startup.publicContactEmail || "Unavailable"}
                 </p>
               </div>
               <div>
@@ -380,6 +435,18 @@ export default function FounderDetailPage() {
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
+                {startup.sourceUrls.map((url) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 hover:underline"
+                  >
+                    {url.replace(/^https?:\/\//, "")}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
               </div>
             </CardContent>
           </Card>

@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { AlertCircle, Bookmark, Mail, RefreshCw, Search, Users } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -15,14 +22,17 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
 import { FounderCard } from "@/features/founders/founder-card";
+import { cn } from "@/lib/utils";
 
 export default function FoundersDirectoryPage() {
   const {
     loading,
+    error,
     matches,
     outreach,
     upsertOutreach,
     deleteOutreach,
+    refreshAll,
     startups,
   } = useFoundrReach();
 
@@ -31,6 +41,8 @@ export default function FoundersDirectoryPage() {
   const [location, setLocation] = useState("all");
   const [stage, setStage] = useState("all");
   const [tech, setTech] = useState("all");
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [onlyEmailAvailable, setOnlyEmailAvailable] = useState(false);
 
   const industries = useMemo(
     () => Array.from(new Set(startups.map((s) => s.industry))).sort(),
@@ -66,9 +78,21 @@ export default function FoundersDirectoryPage() {
       if (location !== "all" && startup.indiaHub !== location) return false;
       if (stage !== "all" && startup.stage !== stage) return false;
       if (tech !== "all" && !startup.technologies.includes(tech)) return false;
+      if (onlySaved && !outreachMap.has(founder.id)) return false;
+      if (onlyEmailAvailable && !founder.publicEmail) return false;
       return true;
     });
-  }, [industry, location, matches, query, stage, tech]);
+  }, [
+    industry,
+    location,
+    matches,
+    onlyEmailAvailable,
+    onlySaved,
+    outreachMap,
+    query,
+    stage,
+    tech,
+  ]);
 
   const resetFilters = () => {
     setQuery("");
@@ -76,6 +100,8 @@ export default function FoundersDirectoryPage() {
     setLocation("all");
     setStage("all");
     setTech("all");
+    setOnlySaved(false);
+    setOnlyEmailAvailable(false);
   };
 
   if (loading) {
@@ -92,6 +118,26 @@ export default function FoundersDirectoryPage() {
     );
   }
 
+  if (error) {
+    return (
+      <Card className="border-red-200 bg-red-50/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-900">
+            <AlertCircle className="h-5 w-5" />
+            Unable to load founder directory
+          </CardTitle>
+          <CardDescription className="text-red-800">{error}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" onClick={() => void refreshAll()}>
+            <RefreshCw className="h-4 w-4" />
+            Retry loading founders
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -104,7 +150,13 @@ export default function FoundersDirectoryPage() {
             {startups.length} researched Indian startups, ranked by your profile match.
           </p>
         </div>
-        {(query || industry !== "all" || location !== "all" || stage !== "all" || tech !== "all") && (
+        {(query ||
+          industry !== "all" ||
+          location !== "all" ||
+          stage !== "all" ||
+          tech !== "all" ||
+          onlySaved ||
+          onlyEmailAvailable) && (
           <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
             Clear filters
           </Button>
@@ -112,73 +164,111 @@ export default function FoundersDirectoryPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="grid gap-3 rounded-xl border border-border bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative lg:col-span-1">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search founder or startup..."
-            className="pl-9"
-            aria-label="Search founders or startups"
-          />
+      <div className="space-y-3 rounded-xl border border-border bg-white p-4 shadow-card">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative lg:col-span-1">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search founder or startup..."
+              className="pl-9"
+              aria-label="Search founders or startups"
+            />
+          </div>
+
+          <Select value={industry} onValueChange={setIndustry}>
+            <SelectTrigger aria-label="Filter by industry">
+              <SelectValue placeholder="All industries" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All industries</SelectItem>
+              {industries.map((ind) => (
+                <SelectItem key={ind} value={ind}>
+                  {ind}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={location} onValueChange={setLocation}>
+            <SelectTrigger aria-label="Filter by location">
+              <SelectValue placeholder="All India hubs" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All India hubs</SelectItem>
+              {locations.map((loc) => (
+                <SelectItem key={loc} value={loc}>
+                  {loc}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={stage} onValueChange={setStage}>
+            <SelectTrigger aria-label="Filter by stage">
+              <SelectValue placeholder="All stages" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All stages</SelectItem>
+              {stages.map((st) => (
+                <SelectItem key={st} value={st}>
+                  {st}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={tech} onValueChange={setTech}>
+            <SelectTrigger aria-label="Filter by technology">
+              <SelectValue placeholder="All technologies" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All technologies</SelectItem>
+              {technologies.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        <Select value={industry} onValueChange={setIndustry}>
-          <SelectTrigger aria-label="Filter by industry">
-            <SelectValue placeholder="All industries" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All industries</SelectItem>
-            {industries.map((ind) => (
-              <SelectItem key={ind} value={ind}>
-                {ind}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={location} onValueChange={setLocation}>
-          <SelectTrigger aria-label="Filter by location">
-            <SelectValue placeholder="All India hubs" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All India hubs</SelectItem>
-            {locations.map((loc) => (
-              <SelectItem key={loc} value={loc}>
-                {loc}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={stage} onValueChange={setStage}>
-          <SelectTrigger aria-label="Filter by stage">
-            <SelectValue placeholder="All stages" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All stages</SelectItem>
-            {stages.map((st) => (
-              <SelectItem key={st} value={st}>
-                {st}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={tech} onValueChange={setTech}>
-          <SelectTrigger aria-label="Filter by technology">
-            <SelectValue placeholder="All technologies" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All technologies</SelectItem>
-            {technologies.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={onlySaved}
+              onClick={() => setOnlySaved((v) => !v)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition-colors",
+                onlySaved
+                  ? "border-blue-600 bg-blue-50 text-blue-800"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              Saved only
+            </button>
+            <button
+              type="button"
+              aria-pressed={onlyEmailAvailable}
+              onClick={() => setOnlyEmailAvailable((v) => !v)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium transition-colors",
+                onlyEmailAvailable
+                  ? "border-blue-600 bg-blue-50 text-blue-800"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Public / researched email available
+            </button>
+          </div>
+          <span className="text-slate-500">
+            Showing {filtered.length} of {matches.length} founders
+          </span>
+        </div>
       </div>
 
       {filtered.length === 0 ? (

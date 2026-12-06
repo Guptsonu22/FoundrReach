@@ -989,8 +989,8 @@ const RAW_FOUNDERS: FounderRecord[] = [
 
 export const SEED_FOUNDERS: FounderRecord[] = RAW_FOUNDERS.map((f) => ({
   ...f,
-  publicProfileUrl: null,
-  profileAvailability: "Unavailable",
+  publicProfileUrl: f.publicProfileUrl ?? null,
+  profileAvailability: f.publicProfileUrl ? f.profileAvailability : "Unavailable",
   verificationStatus:
     f.dataConfidence === "high"
       ? "Verified Public Source"

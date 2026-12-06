@@ -88,9 +88,9 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Create clearly labeled separate demo dataset (`data/demo-seed.ts`), source attribution export, and database import scripts (`scripts/verify-seed.ts`, `scripts/seed-supabase.ts`, `scripts/import-dataset.ts`)
 
 ### Phase 3: Authentication, Onboarding, Resume Parsing & Profile
-- [x] Implement login, signup, logout, demo access, and protected `(app)` layout guard
-- [x] Implement PDF/DOCX/TXT resume upload with validation & uncertain-field flags (`lib/parsing/resume-parser.ts`)
-- [x] Build interactive onboarding wizard and manual profile editor
+- [x] Implement login, signup, logout, demo access, protected `(app)` layout guard, and live-mode `401` API guards (`lib/auth/session.ts`)
+- [x] Implement PDF/DOCX/TXT resume upload with strict extension/size/magic-byte validation & uncertain-field flags (`lib/parsing/resume-parser.ts`, `features/profile/resume-uploader.tsx`)
+- [x] Build pre-save editable confirmation screen (`features/profile/resume-confirmation-panel.tsx`), profile completion indicator (`lib/validation/profile-completion.ts`, `features/profile/profile-completion-card.tsx`), 3-step onboarding wizard (`app/(app)/onboarding/page.tsx`), and manual profile/experience/role/city editor (`features/profile/profile-editor.tsx`)
 
 ### Phase 4: Startup & Founder Discovery
 - [x] Build startup discovery directory with search, filters, and sourced custom-startup creation
@@ -112,6 +112,6 @@ FoundrReach runs in **Demo Mode** with **zero required environment variables**. 
 - [x] Write `docs/METHODOLOGY.md`, `docs/DATABASE_SOURCING.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, `docs/DEMO_GUIDE.md`, and `README.md`
 
 ### Phase 9: QA, Testing & Deployment
-- [x] Write and pass Vitest suite (`22/22` tests), `typecheck`, `lint`, `seed:check`, and `next build`
+- [x] Write and pass Vitest suite (`35/35` tests across 9 files), `typecheck`, `lint`, `seed:check`, and `next build`
 - [x] Deploy live Demo Mode build to Vercel (`https://foundrreach.vercel.app`)
 - [ ] Optional user action: configure Supabase + `TEST_EMAIL_TO` + SMTP env vars for persistent cloud DB and real test emails

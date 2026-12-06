@@ -839,3 +839,57 @@ export async function createCustomStartupAndFounder(params: {
     customFounders: [params.founder, ...store.customFounders],
   });
 }
+
+export async function deleteCustomStartupAndFounder(
+  startupId: string
+): Promise<"deleted" | "forbidden_seed" | "not_found"> {
+  const ctx = await resolveContext();
+  if (ctx.mode === "supabase" && ctx.supabase) {
+    const { data: existing, error: fetchErr } = await ctx.supabase
+      .from("startups")
+      .select("id, is_sample_seed, created_by")
+      .eq("id", startupId)
+      .maybeSingle();
+
+    if (fetchErr) throw new Error(fetchErr.message);
+    if (!existing) return "not_found";
+    if (existing.is_sample_seed) return "forbidden_seed";
+
+    const { error: delErr } = await ctx.supabase
+      .from("startups")
+      .delete()
+      .eq("id", startupId)
+      .eq("created_by", ctx.user.id)
+      .eq("is_sample_seed", false);
+
+    if (delErr) throw new Error(delErr.message);
+    return "deleted";
+  }
+
+  const isSeed = SEED_STARTUPS.some((s) => s.id === startupId);
+  if (isSeed) return "forbidden_seed";
+
+  const store = readDemoStore();
+  const exists = store.customStartups.some((s) => s.id === startupId);
+  if (!exists) return "not_found";
+
+  const removedFounderIds = new Set(
+    store.customFounders.filter((f) => f.startupId === startupId).map((f) => f.id)
+  );
+  const nextEmailResearch = { ...store.emailResearch };
+  for (const fId of removedFounderIds) {
+    delete nextEmailResearch[fId];
+  }
+
+  writeDemoStore({
+    ...store,
+    customStartups: store.customStartups.filter((s) => s.id !== startupId),
+    customFounders: store.customFounders.filter((f) => f.startupId !== startupId),
+    outreach: store.outreach.filter((o) => o.startupId !== startupId),
+    drafts: store.drafts.filter((d) => d.startupId !== startupId),
+    matches: store.matches.filter((m) => m.startup.id !== startupId),
+    emailResearch: nextEmailResearch,
+  });
+
+  return "deleted";
+}

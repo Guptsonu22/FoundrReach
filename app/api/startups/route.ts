@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAuthInLiveMode } from "@/lib/auth/session";
 import {
   createCustomStartupAndFounder,
+  deleteCustomStartupAndFounder,
   getDirectoryData,
 } from "@/lib/database/repository";
 import { createId, slugify } from "@/lib/utils";
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
     const industry = searchParams.get("industry")?.trim().toLowerCase() || "";
     const location = searchParams.get("location")?.trim().toLowerCase() || "";
     const stage = searchParams.get("stage")?.trim().toLowerCase() || "";
+    const tech = searchParams.get("tech")?.trim().toLowerCase() || "";
 
     const { startups, founders, mode } = await getDirectoryData();
 
@@ -34,6 +36,13 @@ export async function GET(req: Request) {
         return false;
       }
       if (stage && stage !== "all" && !s.stage.toLowerCase().includes(stage)) {
+        return false;
+      }
+      if (
+        tech &&
+        tech !== "all" &&
+        !s.technologies.some((t) => t.toLowerCase() === tech)
+      ) {
         return false;
       }
       return true;
@@ -109,8 +118,7 @@ export async function POST(req: Request) {
       profileAvailability: d.founderProfileUrl ? "Public Reference" : "Unavailable",
       educationSummary: null,
       priorCompanies: [],
-      backgroundSummary:
-        d.founderBackground || `${d.founderRole} at ${d.startupName}.`,
+      backgroundSummary: d.founderBackground.trim(),
       domainFocus: [d.industry, ...(d.technologies.slice(0, 3))],
       publicEmail: null,
       emailAvailability: "Unavailable",
@@ -129,6 +137,37 @@ export async function POST(req: Request) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to save custom startup" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const unauth = await requireAuthInLiveMode();
+    if (unauth) return unauth;
+
+    const { searchParams } = new URL(req.url);
+    const startupId = searchParams.get("id")?.trim();
+    if (!startupId) {
+      return NextResponse.json({ error: "Startup id is required" }, { status: 400 });
+    }
+
+    const result = await deleteCustomStartupAndFounder(startupId);
+    if (result === "forbidden_seed") {
+      return NextResponse.json(
+        { error: "Starter researched startups are read-only and cannot be deleted." },
+        { status: 403 }
+      );
+    }
+    if (result === "not_found") {
+      return NextResponse.json({ error: "Startup not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true, id: startupId });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to delete startup" },
       { status: 500 }
     );
   }

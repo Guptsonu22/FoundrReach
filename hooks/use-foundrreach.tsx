@@ -124,6 +124,7 @@ interface FoundrReachContextValue {
     founderBackground: string;
     founderProfileUrl?: string;
   }) => Promise<boolean>;
+  deleteCustomStartup: (startupId: string) => Promise<boolean>;
   updateSettings: (next: AppSettings) => Promise<boolean>;
   resetDemoWorkspace: () => void;
 }
@@ -276,6 +277,15 @@ export function FoundrReachProvider({
         outreachRes.json(),
         settingsRes.json(),
       ]);
+
+      if (!directoryRes.ok) {
+        throw new Error(
+          directoryJson.error || "Failed to load researched startup directory"
+        );
+      }
+      if (!profileRes.ok && profileRes.status !== 401) {
+        throw new Error(profileJson.error || "Failed to load user profile");
+      }
 
       const activeMode: AppMode =
         sessionJson.user?.mode ?? (directoryJson.mode === "supabase" ? "supabase" : "demo");
@@ -796,6 +806,59 @@ export function FoundrReachProvider({
     [founders, persistDemoIfNeeded, runMatching, startups, toast]
   );
 
+  const deleteCustomStartup = useCallback(
+    async (startupId: string): Promise<boolean> => {
+      try {
+        const res = await fetch(
+          `/api/startups?id=${encodeURIComponent(startupId)}`,
+          { method: "DELETE" }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to delete startup");
+        }
+
+        const nextStartups = startups.filter((s) => s.id !== startupId);
+        const nextFounders = founders.filter((f) => f.startupId !== startupId);
+        const nextOutreach = outreach.filter((o) => o.startupId !== startupId);
+        const nextDrafts = drafts.filter((d) => d.startupId !== startupId);
+
+        setStartups(nextStartups);
+        setFounders(nextFounders);
+        setOutreach(nextOutreach);
+        setDrafts(nextDrafts);
+
+        const currentDemo = readBrowserDemoState();
+        persistDemoIfNeeded({
+          customStartups: (currentDemo?.customStartups ?? []).filter(
+            (s) => s.id !== startupId
+          ),
+          customFounders: (currentDemo?.customFounders ?? []).filter(
+            (f) => f.startupId !== startupId
+          ),
+          outreach: nextOutreach,
+          drafts: nextDrafts,
+        });
+
+        toast({
+          type: "info",
+          title: "Custom startup removed",
+          description: "Deleted custom startup and its associated founder record.",
+        });
+        await runMatching();
+        return true;
+      } catch (err) {
+        toast({
+          type: "error",
+          title: "Could not delete startup",
+          description: err instanceof Error ? err.message : "Delete failed",
+        });
+        return false;
+      }
+    },
+    [drafts, founders, outreach, persistDemoIfNeeded, runMatching, startups, toast]
+  );
+
   const updateSettings = useCallback(
     async (next: AppSettings): Promise<boolean> => {
       try {
@@ -878,11 +941,13 @@ export function FoundrReachProvider({
       deleteOutreach,
       saveEmailResearch,
       addCustomStartup,
+      deleteCustomStartup,
       updateSettings,
       resetDemoWorkspace,
     }),
     [
       addCustomStartup,
+      deleteCustomStartup,
       deleteDraft,
       deleteOutreach,
       drafts,

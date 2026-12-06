@@ -175,7 +175,7 @@ describe("Phase 3 UI: Profile Completion, Confirmation Screen & Profile Editor",
     fireEvent.change(screen.getByLabelText("Full Name *"), {
       target: { value: "Vikram Patel" },
     });
-    fireEvent.change(screen.getByLabelText("Your Email *"), {
+    fireEvent.change(screen.getByLabelText("Email Address *"), {
       target: { value: "vikram@example.com" },
     });
 

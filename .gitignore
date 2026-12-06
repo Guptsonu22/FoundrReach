@@ -36,3 +36,5 @@ next-env.d.ts
 # IDE / OS
 .DS_Store
 Thumbs.db
+
+.vercel

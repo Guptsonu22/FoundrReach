@@ -30,7 +30,16 @@ function getState(): EmbeddingState {
 
 function isLocalEmbeddingsEnabled(): boolean {
   if (typeof window !== "undefined") return false;
-  return process.env.FOUNDRREACH_ENABLE_LOCAL_EMBEDDINGS !== "false";
+  if (process.env.FOUNDRREACH_ENABLE_LOCAL_EMBEDDINGS === "false") return false;
+  // On Vercel serverless functions, onnxruntime-node is excluded to stay under 250 MB;
+  // use deterministic TF-IDF fallback unless explicitly opted in.
+  if (
+    process.env.VERCEL === "1" &&
+    process.env.FOUNDRREACH_FORCE_SERVERLESS_EMBEDDINGS !== "true"
+  ) {
+    return false;
+  }
+  return true;
 }
 
 async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {

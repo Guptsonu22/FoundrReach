@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
     "mammoth",
     "nodemailer",
   ],
+  outputFileTracingExcludes: {
+    "/api/**": [
+      "./node_modules/onnxruntime-node/**",
+      "./node_modules/sharp/**",
+    ],
+  },
   images: {
     unoptimized: true,
   },

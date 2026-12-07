@@ -1,7 +1,6 @@
 // @vitest-environment node
-import fs from "node:fs";
-import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { resetServerDemoStore } from "@/lib/database/demo-store";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getStartups } from "@/app/api/startups/route";
 import { POST as postMatch } from "@/app/api/match/route";
@@ -12,10 +11,7 @@ import { POST as postOutreach, DELETE as deleteOutreach } from "@/app/api/outrea
 import { POST as postResumeParse } from "@/app/api/resume/parse/route";
 
 afterAll(() => {
-  const demoFile = path.join(process.cwd(), ".foundrreach-demo-store.json");
-  if (fs.existsSync(demoFile)) {
-    fs.unlinkSync(demoFile);
-  }
+  resetServerDemoStore();
 });
 
 describe("API Route Handlers Integration", () => {

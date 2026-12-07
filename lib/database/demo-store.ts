@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   DEFAULT_APP_SETTINGS,
@@ -31,7 +32,12 @@ export interface DemoStoreState {
   outreach: OutreachRecord[];
 }
 
-const STORE_PATH = path.join(process.cwd(), ".foundrreach-demo-store.json");
+const STORE_PATH = process.env.VITEST
+  ? path.join(
+      os.tmpdir(),
+      `foundrreach-demo-store-${process.env.VITEST_POOL_ID ?? process.pid}.json`
+    )
+  : path.join(process.cwd(), ".foundrreach-demo-store.json");
 
 const globalForDemo = globalThis as typeof globalThis & {
   __foundrreachDemoStore?: DemoStoreState;

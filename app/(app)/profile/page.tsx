@@ -2,7 +2,6 @@
 
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { useFoundrReach } from "@/hooks/use-foundrreach";
-import { ProfileCompletionCard } from "@/features/profile/profile-completion-card";
 import { ProfileEditor } from "@/features/profile/profile-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,10 +17,8 @@ export default function ProfilePage() {
           <Skeleton className="h-9 w-56" />
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
-        <div className="grid gap-6 lg:grid-cols-12">
-          <Skeleton className="h-96 lg:col-span-8" />
-          <Skeleton className="h-72 lg:col-span-4" />
-        </div>
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -57,14 +54,7 @@ export default function ProfilePage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-8">
-          <ProfileEditor key={profile.updatedAt} initialProfile={profile} onSave={updateProfile} />
-        </div>
-        <div className="lg:col-span-4 lg:sticky lg:top-24">
-          <ProfileCompletionCard profile={profile} />
-        </div>
-      </div>
+      <ProfileEditor key={profile.updatedAt} initialProfile={profile} onSave={updateProfile} />
     </div>
   );
 }

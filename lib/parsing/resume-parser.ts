@@ -348,7 +348,9 @@ function extractExperienceAndCompanies(lines: string[]): {
   experienceEntries: ExtractedField<ExperienceEntry[]>;
 } {
   const expHeaderIdx = lines.findIndex((l) =>
-    /^(experience|work experience|employment|internships?|career history)$/i.test(l.trim())
+    /^(experience|work experience|employment|internships?|career history)\s*:?$/i.test(
+      l.trim()
+    )
   );
 
   const companies = new Set<string>();
@@ -360,7 +362,9 @@ function extractExperienceAndCompanies(lines: string[]): {
   for (const line of searchSlice) {
     if (
       expHeaderIdx >= 0 &&
-      /^(projects?|education|skills|achievements|publications|certifications)$/i.test(line.trim())
+      /^(projects?|education|skills|achievements|publications|certifications)\s*:?$/i.test(
+        line.trim()
+      )
     ) {
       break;
     }
@@ -410,7 +414,7 @@ function extractExperienceAndCompanies(lines: string[]): {
 
 function extractProjects(lines: string[]): ExtractedField<ProjectEntry[]> {
   const projIdx = lines.findIndex((l) =>
-    /^(projects?|selected projects|key projects)$/i.test(l.trim())
+    /^(projects?|selected projects|key projects)\s*:?$/i.test(l.trim())
   );
   if (projIdx < 0) {
     return { value: [], confidence: "low", uncertain: true };
@@ -420,9 +424,15 @@ function extractProjects(lines: string[]): ExtractedField<ProjectEntry[]> {
   for (let i = projIdx + 1; i < Math.min(lines.length, projIdx + 18); i += 1) {
     const line = lines[i].trim();
     if (!line) continue;
-    if (/^(education|skills|experience|achievements|certifications)$/i.test(line)) break;
+    if (
+      /^(education|skills|experience|achievements|certifications)\s*:?$/i.test(
+        line
+      )
+    ) {
+      break;
+    }
 
-    if (line.length >= 4 && line.length <= 90 && !line.startsWith("-") && !line.startsWith("•")) {
+    if (line.length >= 4 && line.length <= 180 && !line.startsWith("-") && !line.startsWith("•")) {
       const [rawTitle, ...rest] = line.split(/[:|—-]/);
       const title = rawTitle.trim();
       if (title.length >= 3 && title.length <= 50) {

@@ -216,6 +216,8 @@ describe("Phase 9 UI QA: Navigation, Mobile Drawer, Auth, Landing & Error Bounda
     workspaceState.error = null;
     rerender(<ProfilePage />);
     expect(screen.getByText("Your Candidate Profile")).toBeInTheDocument();
-    expect(screen.getByText(/Profile Completion/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", { name: "Profile completion percentage" })
+    ).toBeInTheDocument();
   });
 });

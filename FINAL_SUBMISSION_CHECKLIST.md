@@ -25,7 +25,7 @@
 
 | Deliverable | Status | File |
 | :--- | :---: | :--- |
-| **Methodology Document (9 exact Proofr headings + Google Doc ready)** | Complete | [`docs/METHODOLOGY.md`](./docs/METHODOLOGY.md) |
+| **Methodology Document (9 exact Proofr headings + Google Doc ready, incl. `mpped.com` landing workflow & peer job-outreach tool benchmark)** | Complete | [`docs/METHODOLOGY.md`](./docs/METHODOLOGY.md) |
 | **1,000-Founder Pricing Breakdown (Separated Discovery vs. Verification, Dec 2026 USD + Source URLs)** | Complete | [`docs/METHODOLOGY.md`](./docs/METHODOLOGY.md), [`app/(app)/data-sourcing/page.tsx`](./app/(app)/data-sourcing/page.tsx) |
 | **Database Sourcing & 28-Company Inventory** | Complete | [`docs/DATABASE_SOURCING.md`](./docs/DATABASE_SOURCING.md), [`data/source-attribution.json`](./data/source-attribution.json) |
 | **System Architecture Documentation** | Complete | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) |

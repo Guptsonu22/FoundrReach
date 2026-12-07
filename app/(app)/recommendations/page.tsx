@@ -415,15 +415,19 @@ export default function RecommendationsPage() {
                   </div>
                 </CardHeader>
 
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   {/* Relevant Startup Context */}
                   <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-700 space-y-1">
-                    <p>
-                      <strong className="text-slate-900">Startup Context:</strong>{" "}
+                    <p className="text-slate-700">
+                      <span className="font-semibold text-slate-900">
+                        Startup Context:
+                      </span>{" "}
                       {item.startup.description}
                     </p>
                     <p className="text-slate-600">
-                      <strong className="text-slate-800">Hiring Focus:</strong>{" "}
+                      <span className="font-semibold text-slate-900">
+                        Hiring Focus:
+                      </span>{" "}
                       {item.startup.hiringRelevance}
                     </p>
                   </div>

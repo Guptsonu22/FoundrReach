@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEMO_SEED_FOUNDERS,
   DEMO_SEED_STARTUPS,
@@ -273,5 +273,46 @@ describe("Database Architecture, Dataset Integrity & Demo Fallback Operations", 
       founders: [],
     });
     expect(invalid.success).toBe(false);
+  });
+
+  it("throws explicit errors instead of falling back silently when live Supabase queries fail", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth/session", () => ({
+      getServerAuthUser: async () => ({
+        id: "user_live_1",
+        email: "live@example.com",
+        name: "Live User",
+        mode: "supabase",
+        createdAt: "2026-12-06T00:00:00.000Z",
+      }),
+      safeGetCookies: async () => ({}),
+    }));
+    vi.doMock("@/lib/database/supabase-client", () => ({
+      isSupabaseConfigured: () => true,
+      createServerSupabaseClient: async () => ({
+        from: () => {
+          const chain = {
+            select: () => chain,
+            eq: () => chain,
+            order: async () => ({ data: null, error: { message: "RLS query failure" } }),
+            maybeSingle: async () => ({ data: null, error: { message: "Profile RLS failure" } }),
+            then: (resolve: (val: { data: null; error: { message: string } }) => void) =>
+              resolve({ data: null, error: { message: "Table read failed" } }),
+          };
+          return chain;
+        },
+      }),
+    }));
+
+    const repo = await import("@/lib/database/repository");
+    await expect(repo.getDirectoryData()).rejects.toThrow("Failed to load startups");
+    await expect(repo.getUserProfileRecord()).rejects.toThrow("Failed to load profile");
+    await expect(repo.getDraftsList()).rejects.toThrow("Failed to load email drafts");
+    await expect(repo.getOutboxList()).rejects.toThrow("Failed to load test outbox");
+    await expect(repo.getOutreachList()).rejects.toThrow("Failed to load saved founders");
+
+    vi.doUnmock("@/lib/auth/session");
+    vi.doUnmock("@/lib/database/supabase-client");
+    vi.resetModules();
   });
 });

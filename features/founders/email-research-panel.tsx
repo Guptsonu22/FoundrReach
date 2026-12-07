@@ -94,10 +94,12 @@ export function EmailResearchPanel({
           body: JSON.stringify({ email }),
         });
         const data = await res.json();
-        if (res.ok) {
-          currentVerification = data.verification;
-          setVerification(data.verification);
+        if (!res.ok) {
+          setError(data.error || "Email syntax or verification check failed.");
+          return;
         }
+        currentVerification = data.verification;
+        setVerification(data.verification);
       }
 
       const ok = await saveEmailResearch({
@@ -112,6 +114,8 @@ export function EmailResearchPanel({
       if (!ok) {
         setError("Check that both email and source URL are valid before saving.");
       }
+    } catch {
+      setError("Network error while verifying or saving contact research.");
     } finally {
       setSaving(false);
     }

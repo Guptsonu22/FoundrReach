@@ -303,6 +303,18 @@ export function FoundrReachProvider({
       if (!profileRes.ok && profileRes.status !== 401) {
         throw new Error(profileJson.error || "Failed to load user profile");
       }
+      if (!draftsRes.ok && draftsRes.status !== 401) {
+        throw new Error(draftsJson.error || "Failed to load saved email drafts");
+      }
+      if (!outboxRes.ok && outboxRes.status !== 401) {
+        throw new Error(outboxJson.error || "Failed to load outbox history");
+      }
+      if (!outreachRes.ok && outreachRes.status !== 401) {
+        throw new Error(outreachJson.error || "Failed to load outreach records");
+      }
+      if (!settingsRes.ok && settingsRes.status !== 401) {
+        throw new Error(settingsJson.error || "Failed to load workspace settings");
+      }
 
       const activeMode: AppMode =
         sessionJson.user?.mode ?? (directoryJson.mode === "supabase" ? "supabase" : "demo");
@@ -322,9 +334,9 @@ export function FoundrReachProvider({
         if (browserDemo) {
           if (browserDemo.profile) activeProfile = browserDemo.profile;
           if (browserDemo.settings) activeSettings = browserDemo.settings;
-          if (browserDemo.drafts?.length) activeDrafts = browserDemo.drafts;
-          if (browserDemo.outbox?.length) activeOutbox = browserDemo.outbox;
-          if (browserDemo.outreach?.length) activeOutreach = browserDemo.outreach;
+          if (Array.isArray(browserDemo.drafts)) activeDrafts = browserDemo.drafts;
+          if (Array.isArray(browserDemo.outbox)) activeOutbox = browserDemo.outbox;
+          if (Array.isArray(browserDemo.outreach)) activeOutreach = browserDemo.outreach;
           if (browserDemo.customStartups?.length) {
             const existingIds = new Set(activeStartups.map((s) => s.id));
             activeStartups = [
@@ -370,10 +382,16 @@ export function FoundrReachProvider({
           enableLocalEmbeddings: activeSettings.enableLocalEmbeddings,
         }),
       });
+      const matchData = await matchRes.json().catch(() => ({}));
       if (matchRes.ok) {
-        const matchData = await matchRes.json();
         setMatches(matchData.matches ?? []);
         setMatchEngineUsed(matchData.engineUsed ?? "tfidf-cosine-fallback");
+      } else {
+        toast({
+          type: "error",
+          title: "Matching engine error",
+          description: matchData.error || "Could not rank founders during workspace load",
+        });
       }
       setMatchingLoading(false);
     } catch (err) {
@@ -381,7 +399,7 @@ export function FoundrReachProvider({
     } finally {
       setLoading(false);
     }
-  }, [initialUser]);
+  }, [initialUser, toast]);
 
   useEffect(() => {
     let active = true;
@@ -996,23 +1014,43 @@ export function FoundrReachProvider({
     [persistDemoIfNeeded, profile, runMatching, toast]
   );
 
-  const resetDemoWorkspace = useCallback(() => {
+  const resetDemoWorkspace = useCallback(async () => {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(DEMO_STORAGE_KEY);
     }
-    setProfile(SAMPLE_DEMO_PROFILE);
-    setSettings(DEFAULT_APP_SETTINGS);
-    setStartups(SEED_STARTUPS);
-    setFounders(SEED_FOUNDERS);
-    setDrafts([]);
-    setOutbox([]);
-    setOutreach([]);
-    toast({
-      type: "info",
-      title: "Demo workspace reset",
-      description: "Restored default sample profile and verified startup directory.",
-    });
-    void runMatching(SAMPLE_DEMO_PROFILE, DEFAULT_APP_SETTINGS.matchingWeights, DEFAULT_APP_SETTINGS.enableLocalEmbeddings);
+    try {
+      const res = await fetch("/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reset: true }),
+      });
+      if (!res.ok) {
+        throw new Error("Could not reset server demo state");
+      }
+      setProfile(SAMPLE_DEMO_PROFILE);
+      setSettings(DEFAULT_APP_SETTINGS);
+      setStartups(SEED_STARTUPS);
+      setFounders(SEED_FOUNDERS);
+      setDrafts([]);
+      setOutbox([]);
+      setOutreach([]);
+      toast({
+        type: "info",
+        title: "Demo workspace reset",
+        description: "Restored default sample profile and verified startup directory.",
+      });
+      await runMatching(
+        SAMPLE_DEMO_PROFILE,
+        DEFAULT_APP_SETTINGS.matchingWeights,
+        DEFAULT_APP_SETTINGS.enableLocalEmbeddings
+      );
+    } catch (err) {
+      toast({
+        type: "error",
+        title: "Reset failed",
+        description: err instanceof Error ? err.message : "Could not reset Demo workspace",
+      });
+    }
   }, [runMatching, toast]);
 
   const value = useMemo<FoundrReachContextValue>(

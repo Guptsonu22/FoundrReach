@@ -209,6 +209,12 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function hasSkillMention(text: string, skill: string): boolean {
+  const escaped = escapeRegExp(skill);
+  const regex = new RegExp(`(^|[^A-Za-z0-9])${escaped}($|[^A-Za-z0-9])`, "i");
+  return regex.test(text);
+}
+
 function extractEmailField(text: string): ExtractedField<string> {
   const match = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   if (!match) {
@@ -310,10 +316,8 @@ function extractSkillsAndTech(fullText: string): {
   const foundTech: string[] = [];
 
   for (const skill of KNOWN_SKILLS_CATALOG) {
-    const escaped = escapeRegExp(skill);
-    // Use boundary matching that works with C++, Next.js, Node.js
-    const regex = new RegExp(`(^|[^A-Za-z0-9])${escaped}($|[^A-Za-z0-9])`, "i");
-    if (regex.test(fullText)) {
+    // Use boundary matching that works with C++, Next.js, Node.js without false C/Go substrings
+    if (hasSkillMention(fullText, skill)) {
       foundSkills.push(skill);
       if (TECH_SET.has(skill)) {
         foundTech.push(skill);
@@ -424,7 +428,7 @@ function extractProjects(lines: string[]): ExtractedField<ProjectEntry[]> {
       if (title.length >= 3 && title.length <= 50) {
         const nextDesc = rest.join(" ").trim() || (lines[i + 1]?.trim() ?? "");
         const matchedTech = KNOWN_SKILLS_CATALOG.filter((s) =>
-          `${line} ${nextDesc}`.toLowerCase().includes(s.toLowerCase())
+          hasSkillMention(`${line} ${nextDesc}`, s)
         ).slice(0, 5);
         projects.push({
           name: title,

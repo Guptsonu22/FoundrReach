@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Loader2, RotateCcw, Save, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -338,20 +338,52 @@ function SettingsFormContent({
 export default function SettingsPage() {
   const {
     loading,
+    error,
     mode,
     settings,
     emailSafety,
     matchEngineUsed,
     updateSettings,
     resetDemoWorkspace,
+    refreshAll,
   } = useFoundrReach();
 
   if (loading) {
-    return <Skeleton className="h-80 w-full" />;
+    return (
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-9 w-56" />
+          <Skeleton className="h-4 w-96 max-w-full" />
+        </div>
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-44 w-full" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-red-200 bg-red-50/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-900">
+            <AlertCircle className="h-5 w-5" />
+            Unable to load workspace settings
+          </CardTitle>
+          <CardDescription className="text-red-800">{error}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" onClick={() => void refreshAll()}>
+            <RefreshCw className="h-4 w-4" />
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
     <SettingsFormContent
+      key={JSON.stringify(settings)}
       initialSettings={settings}
       mode={mode}
       emailSafety={emailSafety}

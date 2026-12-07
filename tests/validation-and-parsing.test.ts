@@ -64,6 +64,27 @@ VectorSearch: Built a semantic retrieval tool with TypeScript and PostgreSQL
     expect(parsed.previousCompanies.value).toContain("Acme Labs");
   });
 
+  it("uses word-boundary skill detection in projects so words like React, Google, or MongoDB never hallucinate C or Go", () => {
+    const trickyResume = `
+Ananya Iyer
+ananya@example.com
+Projects:
+CloudDocs: Built responsive React documentation dashboard integrated with Google APIs and MongoDB
+    `.trim();
+
+    const parsed = parseResumeTextToProfile(trickyResume, {
+      fileName: "tricky.txt",
+      fileType: "txt",
+      fileSizeBytes: trickyResume.length,
+    });
+
+    const projectTech = parsed.projects.value[0]?.technologies ?? [];
+    expect(projectTech).toContain("React");
+    expect(projectTech).toContain("MongoDB");
+    expect(projectTech).not.toContain("C");
+    expect(projectTech).not.toContain("Go");
+  });
+
   it("enforces Zod validation schemas", () => {
     expect(
       userProfileUpdateSchema.safeParse({

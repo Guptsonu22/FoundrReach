@@ -17,6 +17,13 @@ export interface GeneratedEmailDraftPayload {
   isFallback: boolean;
 }
 
+function hasBoundaryMatch(haystack: string | null | undefined, needle: string): boolean {
+  const cleanNeedle = needle.trim();
+  if (!haystack || cleanNeedle.length < 3) return false;
+  const escaped = cleanNeedle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(haystack);
+}
+
 function formatList(items: string[], max = 3): string {
   const clean = items.map((s) => s.trim()).filter(Boolean).slice(0, max);
   if (clean.length === 0) return "";
@@ -185,12 +192,11 @@ export function generateGroundedColdEmail(params: {
     Direct: `I am writing to express interest in contributing to ${startup.name}'s engineering team around ${startupFocusPhrase}.`,
   };
 
-  // Connection sentence built strictly from verified overlaps
-  const sharedSchool =
-    profile.university.trim() &&
-    (founder.educationSummary ?? "")
-      .toLowerCase()
-      .includes(profile.university.trim().toLowerCase());
+  // Connection sentence built strictly from verified word-boundary overlaps
+  const sharedSchool = hasBoundaryMatch(
+    founder.educationSummary,
+    profile.university
+  );
 
   const sharedCompany = profile.previousCompanies.find((userCompany) => {
     const cleanUserComp = userCompany.trim().toLowerCase();
@@ -250,10 +256,31 @@ export function generateGroundedColdEmail(params: {
     backgroundParts.push(`work primarily with ${formatList(verifiedSkills, 3)}`);
   }
 
-  const backgroundSentence =
-    backgroundParts.length > 0
-      ? `${backgroundParts.join(", and ")}.`.replace(/^i /, "I ")
-      : `I focus on ${formatList(verifiedSkills, 4)}.`;
+  const targetWords = params.preferredWordTarget ?? 115;
+  const isConciseMode = targetWords <= 95;
+  const isDetailedMode = targetWords >= 135;
+
+  let backgroundSentence = "";
+  if (isConciseMode) {
+    backgroundSentence =
+      backgroundParts.length > 0
+        ? `${backgroundParts.slice(0, 2).join(", and ")}.`.replace(/^i /, "I ")
+        : `I work with ${formatList(verifiedSkills, 3)}.`;
+  } else if (isDetailedMode && profile.projects[0]?.description) {
+    const baseIntro =
+      backgroundParts.length > 0
+        ? `${backgroundParts.join(", and ")}.`.replace(/^i /, "I ")
+        : `I focus on ${formatList(verifiedSkills, 4)}.`;
+    const snippet = profile.projects[0].description.trim().replace(/\.$/, "");
+    backgroundSentence = snippet
+      ? `${baseIntro} Specifically, I worked on: ${snippet}.`
+      : baseIntro;
+  } else {
+    backgroundSentence =
+      backgroundParts.length > 0
+        ? `${backgroundParts.join(", and ")}.`.replace(/^i /, "I ")
+        : `I focus on ${formatList(verifiedSkills, 4)}.`;
+  }
 
   const targetRole = profile.preferredRoles[0] || "Founding / Full-Stack Engineer";
   const ctaByTone: Record<EmailTone, string> = {

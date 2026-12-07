@@ -115,7 +115,7 @@ export default function DataSourcingPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="overflow-x-auto">
-            <div className="rounded-lg border border-slate-200 overflow-hidden">
+            <div className="min-w-[680px] rounded-lg border border-slate-200 overflow-hidden">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">

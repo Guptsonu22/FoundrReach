@@ -168,12 +168,14 @@ export function ProfileEditor({
 
       {showResumeUploader && (
         <Card>
-          <CardHeader>
-            <CardTitle>Resume Upload & Fact Extraction</CardTitle>
-            <CardDescription>
-              Upload a PDF, DOCX, or TXT CV. Extracted details open in an editable
-              confirmation screen before being applied to your profile.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between pb-4">
+            <div>
+              <CardTitle>Resume Upload & Fact Extraction</CardTitle>
+              <CardDescription>
+                Upload a PDF, DOCX, or TXT CV. Extracted details open in an editable
+                confirmation screen before being applied to your profile.
+              </CardDescription>
+            </div>
           </CardHeader>
           <CardContent className="space-y-5">
             <ResumeUploader onParsed={(res) => setPendingParsed(res)} />
@@ -191,11 +193,13 @@ export function ProfileEditor({
       )}
 
       <Card>
-        <CardHeader>
-          <CardTitle>Identity & Academic Background</CardTitle>
-          <CardDescription>
-            Used to identify shared institutions, roles, and grounded introduction facts.
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between pb-4">
+          <div>
+            <CardTitle>Identity & Academic Background</CardTitle>
+            <CardDescription>
+              Used to identify shared institutions, roles, and grounded introduction facts.
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -276,11 +280,13 @@ export function ProfileEditor({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Skills, Experience & Projects</CardTitle>
-          <CardDescription>
-            Matching engine scores overlap against startup tech stacks and founder backgrounds.
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between pb-4">
+          <div>
+            <CardTitle>Skills, Experience & Projects</CardTitle>
+            <CardDescription>
+              Matching engine scores overlap against startup tech stacks and founder backgrounds.
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-1.5">
@@ -491,11 +497,13 @@ export function ProfileEditor({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Preferred Roles, Cities & Career Goals</CardTitle>
-          <CardDescription>
-            Select target engineering roles and Indian startup hubs for matching compatibility.
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between pb-4">
+          <div>
+            <CardTitle>Preferred Roles, Cities & Career Goals</CardTitle>
+            <CardDescription>
+              Select target engineering roles and Indian startup hubs for matching compatibility.
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Preferred Job Roles Multi-Select + TagInput */}

@@ -293,4 +293,32 @@ describe("Phase 3: Auth, Profile Persistence, Resume Parsing & Route Guards", ()
     );
     expect(researchRes.status).toBe(401);
   });
+
+  it("resets server demo workspace state when POST /api/auth/demo is called with reset: true", async () => {
+    await putProfile(
+      new Request("http://localhost:3000/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...SAMPLE_DEMO_PROFILE,
+          fullName: "Modified Candidate Name",
+        }),
+      })
+    );
+
+    const beforeReset = await (await getProfile()).json();
+    expect(beforeReset.profile.fullName).toBe("Modified Candidate Name");
+
+    const resetRes = await postDemo(
+      new Request("http://localhost:3000/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reset: true }),
+      })
+    );
+    expect(resetRes.status).toBe(200);
+
+    const afterReset = await (await getProfile()).json();
+    expect(afterReset.profile.fullName).toBe(SAMPLE_DEMO_PROFILE.fullName);
+  });
 });

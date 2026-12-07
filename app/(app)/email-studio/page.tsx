@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -82,6 +82,7 @@ function EmailStudioInner() {
   const [manualRecipient, setManualRecipient] = useState<string | null>(null);
   const [deleteDialogId, setDeleteDialogId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("edit");
+  const skipNextAutoLoadRef = useRef(false);
 
   const testRecipient = manualRecipient || profile.email;
 
@@ -144,6 +145,10 @@ function EmailStudioInner() {
 
   useEffect(() => {
     if (!effectiveFounderId) return;
+    if (skipNextAutoLoadRef.current) {
+      skipNextAutoLoadRef.current = false;
+      return;
+    }
     let cancelled = false;
     void (async () => {
       await Promise.resolve();
@@ -668,7 +673,7 @@ function EmailStudioInner() {
                 type="button"
                 className="w-full"
                 variant={emailSafety.smtpConfigured ? "success" : "default"}
-                disabled={sendingTest || !selectedMatch}
+                disabled={sendingTest || !selectedMatch || !subject.trim() || !body.trim()}
                 onClick={async () => {
                   if (!selectedMatch) return;
                   setSendingTest(true);
@@ -718,6 +723,9 @@ function EmailStudioInner() {
                     key={d.id}
                     type="button"
                     onClick={() => {
+                      if (d.founderId !== effectiveFounderId) {
+                        skipNextAutoLoadRef.current = true;
+                      }
                       setManualFounderId(d.founderId);
                       setActiveDraftId(d.id);
                       setTone(d.tone);
@@ -756,8 +764,10 @@ function EmailStudioInner() {
         confirmLabel="Delete draft"
         onConfirm={async () => {
           if (deleteDialogId) {
-            await deleteDraft(deleteDialogId);
-            setActiveDraftId(null);
+            const deleted = await deleteDraft(deleteDialogId);
+            if (deleted) {
+              setActiveDraftId(null);
+            }
           }
         }}
       />
@@ -767,7 +777,20 @@ function EmailStudioInner() {
 
 export default function EmailStudioPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <Skeleton className="h-9 w-56" />
+            <Skeleton className="h-4 w-96 max-w-full" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Skeleton className="h-96 lg:col-span-8" />
+            <Skeleton className="h-80 lg:col-span-4" />
+          </div>
+        </div>
+      }
+    >
       <EmailStudioInner />
     </Suspense>
   );

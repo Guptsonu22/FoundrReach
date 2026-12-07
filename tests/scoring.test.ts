@@ -304,4 +304,25 @@ describe("AI Matching Engine (Phase 5)", () => {
       expect(m.explanation.whyRelevant).toContain("sparse");
     }
   });
+
+  it("avoids generic single-token false Role alignment when scoring unrelated functional roles", async () => {
+    const founder = SEED_FOUNDERS[0];
+    const startup = {
+      ...SEED_STARTUPS[0],
+      id: founder.startupId,
+      description: "Developer infrastructure product platform for APIs.",
+      hiringRelevance: "Systems engineers building core backend SDKs.",
+    };
+    const pmUser: UserProfile = {
+      ...SAMPLE_DEMO_PROFILE,
+      preferredRoles: ["Product Manager"],
+    };
+
+    const { matches } = await rankFoundersForProfile(pmUser, [founder], [startup], {
+      enableLocalEmbeddings: false,
+    });
+    expect(matches[0].explanation.matchedCharacteristics).not.toContain(
+      "Role alignment: Product Manager"
+    );
+  });
 });

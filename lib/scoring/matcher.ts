@@ -245,13 +245,19 @@ function computeLocationAndCareerScore(
     }
   }
 
-  // 3. Role / hiring relevance
+  // 3. Role / hiring relevance (token-aware match to avoid generic substring hits)
   if (profile.preferredRoles.length > 0) {
     maxPoints += 25;
     const roleCorpus = `${startup.hiringRelevance} ${startup.description} ${founder.role}`.toLowerCase();
+    const roleCorpusTokens = new Set(tokenizeText(roleCorpus));
     const matchedRole = profile.preferredRoles.find((role) => {
+      const cleanRole = role.trim().toLowerCase();
+      if (!cleanRole) return false;
+      if (roleCorpus.includes(cleanRole)) return true;
       const tokens = tokenizeText(role);
-      return tokens.some((token) => roleCorpus.includes(token));
+      if (tokens.length === 0) return false;
+      const hits = tokens.filter((token) => roleCorpusTokens.has(token)).length;
+      return tokens.length === 1 ? hits === 1 : hits >= Math.min(2, tokens.length);
     });
     if (matchedRole) {
       points += 25;

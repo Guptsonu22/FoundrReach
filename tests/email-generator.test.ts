@@ -140,4 +140,35 @@ describe("Grounded Cold Email Generator & Email Verifier (Phase 6)", () => {
     expect(mxFail.hasMxRecords).toBe(false);
     expect(mxFail.disclaimer).toBe(MX_DISCLAIMER);
   });
+
+  it("blocks substring false-positive school matches like NIT/MIT inside ordinary words and honors word targets", () => {
+    const founderCustomEdu = {
+      ...founder,
+      educationSummary: "Built community platforms at Limited Inc",
+      priorCompanies: [],
+    };
+    const profileShortUni: UserProfile = {
+      ...SAMPLE_DEMO_PROFILE,
+      university: "NIT",
+      previousCompanies: [],
+    };
+
+    const result = generateGroundedColdEmail({
+      profile: profileShortUni,
+      founder: founderCustomEdu,
+      startup,
+      tone: "Professional",
+      preferredWordTarget: 90,
+    });
+    expect(result.factsUsed.some((f) => f.label === "Shared Alma Mater")).toBe(false);
+
+    const detailedResult = generateGroundedColdEmail({
+      profile: profileShortUni,
+      founder: founderCustomEdu,
+      startup,
+      tone: "Professional",
+      preferredWordTarget: 145,
+    });
+    expect(detailedResult.wordCount).toBeGreaterThan(result.wordCount);
+  });
 });

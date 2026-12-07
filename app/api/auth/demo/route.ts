@@ -4,8 +4,19 @@ import {
   DEMO_SESSION_COOKIE,
   serializeDemoSessionCookie,
 } from "@/lib/auth/session";
+import { resetServerDemoStore } from "@/lib/database/demo-store";
+import { isSupabaseConfigured } from "@/lib/database/supabase-client";
 
-export async function POST() {
+export async function POST(req?: Request) {
+  let resetStore = false;
+  if (req) {
+    const body = (await req.json().catch(() => ({}))) as { reset?: boolean };
+    resetStore = Boolean(body?.reset);
+  }
+  if (resetStore && !isSupabaseConfigured()) {
+    resetServerDemoStore();
+  }
+
   const cookieVal = serializeDemoSessionCookie({
     id: DEMO_USER_ID,
     email: SAMPLE_DEMO_PROFILE.email,

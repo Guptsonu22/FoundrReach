@@ -52,15 +52,22 @@ export async function getDirectoryData(): Promise<{
 }> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const [{ data: dbStartups }, { data: dbFounders }, { data: researchRows }] =
-      await Promise.all([
-        ctx.supabase.from("startups").select("*"),
-        ctx.supabase.from("founders").select("*"),
-        ctx.supabase
-          .from("founder_email_research")
-          .select("*")
-          .eq("user_id", ctx.user.id),
-      ]);
+    const [
+      { data: dbStartups, error: startupsErr },
+      { data: dbFounders, error: foundersErr },
+      { data: researchRows, error: researchErr },
+    ] = await Promise.all([
+      ctx.supabase.from("startups").select("*"),
+      ctx.supabase.from("founders").select("*"),
+      ctx.supabase
+        .from("founder_email_research")
+        .select("*")
+        .eq("user_id", ctx.user.id),
+    ]);
+
+    if (startupsErr) throw new Error(`Failed to load startups: ${startupsErr.message}`);
+    if (foundersErr) throw new Error(`Failed to load founders: ${foundersErr.message}`);
+    if (researchErr) throw new Error(`Failed to load contact research: ${researchErr.message}`);
 
     const startups: StartupRecord[] =
       dbStartups && dbStartups.length > 0
@@ -149,11 +156,15 @@ export async function getUserProfileRecord(): Promise<{
 }> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { data } = await ctx.supabase
+    const { data, error } = await ctx.supabase
       .from("profiles")
       .select("*")
       .eq("user_id", ctx.user.id)
       .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to load profile: ${error.message}`);
+    }
 
     if (data) {
       return {
@@ -325,7 +336,7 @@ export async function saveComputedMatches(
 export async function getSavedMatches(): Promise<FounderMatchResult[]> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const [{ data }, { startups, founders }] = await Promise.all([
+    const [{ data, error: matchErr }, { startups, founders }] = await Promise.all([
       ctx.supabase
         .from("matches")
         .select("*")
@@ -333,6 +344,10 @@ export async function getSavedMatches(): Promise<FounderMatchResult[]> {
         .order("overall_score", { ascending: false }),
       getDirectoryData(),
     ]);
+
+    if (matchErr) {
+      throw new Error(`Failed to load saved matches: ${matchErr.message}`);
+    }
 
     const founderMap = new Map(founders.map((f) => [f.id, f]));
     const startupMap = new Map(startups.map((s) => [s.id, s]));
@@ -375,11 +390,15 @@ export async function getSavedMatches(): Promise<FounderMatchResult[]> {
 export async function getUserSettingsRecord(): Promise<AppSettings> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { data } = await ctx.supabase
+    const { data, error } = await ctx.supabase
       .from("user_settings")
       .select("*")
       .eq("user_id", ctx.user.id)
       .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to load user settings: ${error.message}`);
+    }
 
     if (data) {
       return {
@@ -433,11 +452,15 @@ export async function saveUserSettingsRecord(
 export async function getDraftsList(): Promise<EmailDraft[]> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { data } = await ctx.supabase
+    const { data, error } = await ctx.supabase
       .from("email_drafts")
       .select("*")
       .eq("user_id", ctx.user.id)
       .order("updated_at", { ascending: false });
+
+    if (error) {
+      throw new Error(`Failed to load email drafts: ${error.message}`);
+    }
 
     return (data ?? []).map((row) => ({
       id: row.id,
@@ -516,11 +539,15 @@ export async function deleteDraftRecord(draftId: string): Promise<void> {
 export async function getOutboxList(): Promise<TestEmailOutboxItem[]> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const { data } = await ctx.supabase
+    const { data, error } = await ctx.supabase
       .from("test_email_outbox")
       .select("*")
       .eq("user_id", ctx.user.id)
       .order("sent_at", { ascending: false });
+
+    if (error) {
+      throw new Error(`Failed to load test outbox: ${error.message}`);
+    }
 
     return (data ?? []).map((row) => ({
       id: row.id,
@@ -575,7 +602,10 @@ export async function appendOutboxRecord(
 export async function getOutreachList(): Promise<OutreachRecord[]> {
   const ctx = await resolveContext();
   if (ctx.mode === "supabase" && ctx.supabase) {
-    const [{ data: savedRows }, { data: eventRows }] = await Promise.all([
+    const [
+      { data: savedRows, error: savedErr },
+      { data: eventRows, error: eventErr },
+    ] = await Promise.all([
       ctx.supabase
         .from("saved_founders")
         .select("*")
@@ -587,6 +617,9 @@ export async function getOutreachList(): Promise<OutreachRecord[]> {
         .eq("user_id", ctx.user.id)
         .order("created_at", { ascending: false }),
     ]);
+
+    if (savedErr) throw new Error(`Failed to load saved founders: ${savedErr.message}`);
+    if (eventErr) throw new Error(`Failed to load outreach events: ${eventErr.message}`);
 
     const eventsByFounder = new Map<string, OutreachTimelineEvent[]>();
     for (const evt of eventRows ?? []) {

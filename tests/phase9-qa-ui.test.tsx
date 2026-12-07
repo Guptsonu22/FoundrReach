@@ -1,7 +1,12 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { SAMPLE_DEMO_PROFILE, SEED_FOUNDERS, SEED_STARTUPS } from "@/data";
+import {
+  DEFAULT_APP_SETTINGS,
+  SAMPLE_DEMO_PROFILE,
+  SEED_FOUNDERS,
+  SEED_STARTUPS,
+} from "@/data";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
@@ -20,21 +25,36 @@ vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ toast: toastMock }),
 }));
 
-vi.mock("@/hooks/use-foundrreach", () => ({
-  useFoundrReach: () => ({
+const workspaceState = {
+  loading: false,
+  error: null as string | null,
+  mode: "demo" as const,
+  user: {
+    id: "demo-user",
+    email: SAMPLE_DEMO_PROFILE.email,
+    name: SAMPLE_DEMO_PROFILE.fullName,
     mode: "demo" as const,
-    user: {
-      id: "demo-user",
-      email: SAMPLE_DEMO_PROFILE.email,
-      name: SAMPLE_DEMO_PROFILE.fullName,
-      mode: "demo" as const,
-      createdAt: "2026-12-06T00:00:00.000Z",
-    },
-    profile: SAMPLE_DEMO_PROFILE,
-    matchEngineUsed: "tfidf-cosine-fallback" as const,
-    startups: SEED_STARTUPS,
-    founders: SEED_FOUNDERS,
-  }),
+    createdAt: "2026-12-06T00:00:00.000Z",
+  },
+  profile: SAMPLE_DEMO_PROFILE,
+  settings: DEFAULT_APP_SETTINGS,
+  emailSafety: {
+    smtpConfigured: false,
+    testEmailToConfigured: false,
+    maskedTestEmailTo: null,
+    allowSimulatedDemoOutbox: true,
+  },
+  matchEngineUsed: "tfidf-cosine-fallback" as const,
+  startups: SEED_STARTUPS,
+  founders: SEED_FOUNDERS,
+  refreshAll: vi.fn(),
+  updateProfile: vi.fn().mockResolvedValue(true),
+  updateSettings: vi.fn().mockResolvedValue(true),
+  resetDemoWorkspace: vi.fn(),
+};
+
+vi.mock("@/hooks/use-foundrreach", () => ({
+  useFoundrReach: () => workspaceState,
 }));
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -43,12 +63,17 @@ import HomePage from "@/app/page";
 import NotFoundPage from "@/app/not-found";
 import GlobalError from "@/app/error";
 import DataSourcingPage from "@/app/(app)/data-sourcing/page";
+import ProfilePage from "@/app/(app)/profile/page";
+import SettingsPage from "@/app/(app)/settings/page";
 
 describe("Phase 9 UI QA: Navigation, Mobile Drawer, Auth, Landing & Error Boundaries", () => {
   beforeEach(() => {
     pushMock.mockReset();
     refreshMock.mockReset();
     toastMock.mockReset();
+    workspaceState.loading = false;
+    workspaceState.error = null;
+    workspaceState.refreshAll.mockReset();
     vi.restoreAllMocks();
   });
 
@@ -122,7 +147,10 @@ describe("Phase 9 UI QA: Navigation, Mobile Drawer, Auth, Landing & Error Bounda
 
     fireEvent.click(screen.getByRole("button", { name: "Continue in Demo Mode" }));
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith("/api/auth/demo", { method: "POST" });
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/auth/demo",
+        expect.objectContaining({ method: "POST" })
+      );
     });
   });
 
@@ -170,5 +198,24 @@ describe("Phase 9 UI QA: Navigation, Mobile Drawer, Auth, Landing & Error Bounda
     expect(screen.getByText(/\$32\.50 USD amortized/i)).toBeInTheDocument();
 
     consoleSpy.mockRestore();
+  });
+
+  it("surfaces workspace errors with retry actions on ProfilePage and SettingsPage and displays ProfileCompletionCard", () => {
+    workspaceState.error = "Failed to initialize workspace";
+
+    const { rerender } = render(<ProfilePage />);
+    expect(screen.getByText("Unable to load candidate profile")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Retry loading profile/i }));
+    expect(workspaceState.refreshAll).toHaveBeenCalledTimes(1);
+
+    rerender(<SettingsPage />);
+    expect(screen.getByText("Unable to load workspace settings")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
+    expect(workspaceState.refreshAll).toHaveBeenCalledTimes(2);
+
+    workspaceState.error = null;
+    rerender(<ProfilePage />);
+    expect(screen.getByText("Your Candidate Profile")).toBeInTheDocument();
+    expect(screen.getByText(/Profile Completion/i)).toBeInTheDocument();
   });
 });

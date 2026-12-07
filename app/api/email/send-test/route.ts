@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     const founder = founders.find((f) => f.id === parsed.data.founderId);
     const result = await executeSafeTestSend({
       ...parsed.data,
-      demoProfileEmail: parsed.data.demoProfileEmail ?? profile.email,
+      demoProfileEmail: profile.email,
       directoryFounders: founders,
       directoryStartups: startups,
     });

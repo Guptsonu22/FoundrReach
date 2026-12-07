@@ -47,6 +47,8 @@ export async function getServerAuthUser(): Promise<AuthUser | null> {
         };
       }
     }
+    // Never fall back to demo cookies while live Supabase Auth is active
+    return null;
   }
 
   const demoRaw = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
@@ -72,6 +74,16 @@ export async function getServerAuthUser(): Promise<AuthUser | null> {
 
 export function serializeDemoSessionCookie(payload: DemoSessionPayload): string {
   return encodeURIComponent(JSON.stringify(payload));
+}
+
+export function getDemoCookieOptions(maxAge = 60 * 60 * 24 * 7) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  };
 }
 
 export async function requireAuthInLiveMode(): Promise<NextResponse | null> {

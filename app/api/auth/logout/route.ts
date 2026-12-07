@@ -1,6 +1,9 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { DEMO_SESSION_COOKIE } from "@/lib/auth/session";
+import {
+  DEMO_SESSION_COOKIE,
+  getDemoCookieOptions,
+} from "@/lib/auth/session";
 import {
   createServerSupabaseClient,
   isSupabaseConfigured,
@@ -16,11 +19,6 @@ export async function POST() {
   }
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(DEMO_SESSION_COOKIE, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+  response.cookies.set(DEMO_SESSION_COOKIE, "", getDemoCookieOptions(0));
   return response;
 }

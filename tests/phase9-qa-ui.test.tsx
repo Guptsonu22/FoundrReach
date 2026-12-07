@@ -10,6 +10,7 @@ import {
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
+let currentSearchParams = "";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
@@ -17,7 +18,7 @@ vi.mock("next/navigation", () => ({
     push: pushMock,
     refresh: refreshMock,
   }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(currentSearchParams),
 }));
 
 const toastMock = vi.fn();
@@ -68,6 +69,7 @@ import SettingsPage from "@/app/(app)/settings/page";
 
 describe("Phase 9 UI QA: Navigation, Mobile Drawer, Auth, Landing & Error Boundaries", () => {
   beforeEach(() => {
+    currentSearchParams = "";
     pushMock.mockReset();
     refreshMock.mockReset();
     toastMock.mockReset();
@@ -219,5 +221,27 @@ describe("Phase 9 UI QA: Navigation, Mobile Drawer, Auth, Landing & Error Bounda
     expect(
       screen.getByRole("progressbar", { name: "Profile completion percentage" })
     ).toBeInTheDocument();
+  });
+
+  it("blocks external open-redirect ?next URLs and hides Demo button when Supabase Auth is active", async () => {
+    currentSearchParams = "next=https://evil.example/phish";
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ user: { id: "u1", mode: "supabase" } }), { status: 200 })
+    );
+
+    render(<AuthForm mode="login" supabaseConfigured={true} />);
+
+    expect(screen.queryByRole("button", { name: "Continue in Demo Mode" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "live@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "secret123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/dashboard");
+    });
   });
 });

@@ -1,5 +1,21 @@
 import { z } from "zod";
 
+export function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const httpUrlSchema = (message: string) =>
+  z
+    .string()
+    .trim()
+    .url(message)
+    .refine(isSafeHttpUrl, "URL must start with http:// or https://");
+
 export const educationEntrySchema = z.object({
   institution: z.string().trim().min(1).max(160),
   degree: z.string().trim().max(120).default(""),
@@ -18,7 +34,7 @@ export const projectEntrySchema = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).default(""),
   technologies: z.array(z.string().trim().max(50)).max(15).default([]),
-  url: z.string().trim().max(300).optional(),
+  url: httpUrlSchema("Project URL must be valid").max(300).optional().or(z.literal("")),
 });
 
 export const userProfileUpdateSchema = z.object({
@@ -92,7 +108,7 @@ export const emailVerifySchema = z.object({
 export const emailResearchSaveSchema = z.object({
   founderId: z.string().trim().min(1),
   email: z.string().trim().email("Enter a valid email address"),
-  sourceUrl: z.string().trim().url("Provide a valid official source URL"),
+  sourceUrl: httpUrlSchema("Provide a valid official source URL"),
   discoveryMethod: z.enum([
     "Official Website",
     "Careers Page",
@@ -141,7 +157,7 @@ export const outreachUpdateSchema = z.object({
 
 export const customStartupCreateSchema = z.object({
   startupName: z.string().trim().min(2).max(120),
-  officialWebsite: z.string().trim().url("Official website must be a valid URL"),
+  officialWebsite: httpUrlSchema("Official website must be a valid http(s) URL"),
   industry: z.string().trim().min(2).max(80),
   subSector: z.string().trim().max(100).default(""),
   headquarters: z.string().trim().min(2).max(120),
@@ -149,17 +165,19 @@ export const customStartupCreateSchema = z.object({
   stage: z.string().trim().min(2).max(60),
   technologies: z.array(z.string().trim().max(50)).max(20).default([]),
   hiringRelevance: z.string().trim().max(300).default(""),
-  sourceUrl: z.string().trim().url("Source URL must be valid"),
+  sourceUrl: httpUrlSchema("Source URL must be a valid http(s) URL"),
   founderName: z.string().trim().min(2).max(120),
   founderRole: z.string().trim().min(2).max(100),
   founderBackground: z.string().trim().max(500).default(""),
-  founderProfileUrl: z.string().trim().url().optional().or(z.literal("")),
+  founderProfileUrl: httpUrlSchema("Founder profile URL must be valid")
+    .optional()
+    .or(z.literal("")),
 });
 
 export const customStartupUpdateSchema = z.object({
   id: z.string().trim().min(1, "Startup id is required"),
   startupName: z.string().trim().min(2).max(120).optional(),
-  officialWebsite: z.string().trim().url("Official website must be a valid URL").optional(),
+  officialWebsite: httpUrlSchema("Official website must be a valid http(s) URL").optional(),
   industry: z.string().trim().min(2).max(80).optional(),
   subSector: z.string().trim().max(100).optional(),
   headquarters: z.string().trim().min(2).max(120).optional(),
@@ -167,9 +185,11 @@ export const customStartupUpdateSchema = z.object({
   stage: z.string().trim().min(2).max(60).optional(),
   technologies: z.array(z.string().trim().max(50)).max(20).optional(),
   hiringRelevance: z.string().trim().max(300).optional(),
-  sourceUrl: z.string().trim().url("Source URL must be valid").optional(),
+  sourceUrl: httpUrlSchema("Source URL must be a valid http(s) URL").optional(),
   founderName: z.string().trim().min(2).max(120).optional(),
   founderRole: z.string().trim().min(2).max(100).optional(),
   founderBackground: z.string().trim().max(500).optional(),
-  founderProfileUrl: z.string().trim().url().optional().or(z.literal("")),
+  founderProfileUrl: httpUrlSchema("Founder profile URL must be valid")
+    .optional()
+    .or(z.literal("")),
 });

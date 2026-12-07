@@ -6,13 +6,21 @@ import { getEmailSafetyConfig } from "@/lib/email/test-sender";
 
 export async function GET() {
   const user = await getServerAuthUser();
-  return NextResponse.json({
+  const basePayload = {
     ok: true,
     supabaseConfigured: isSupabaseConfigured(),
     activeMode: user?.mode ?? (isSupabaseConfigured() ? "supabase" : "demo"),
     authenticated: Boolean(user),
+    timestamp: new Date().toISOString(),
+  };
+
+  if (!user) {
+    return NextResponse.json(basePayload);
+  }
+
+  return NextResponse.json({
+    ...basePayload,
     emailSafety: getEmailSafetyConfig(),
     embeddings: getEmbeddingEngineStatus(),
-    timestamp: new Date().toISOString(),
   });
 }

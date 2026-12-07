@@ -27,9 +27,15 @@ export async function POST(req: Request) {
 
     const file = entry as File;
 
+    // Validate extension and declared file size BEFORE buffering binary contents into RAM
+    const metaCheck = validateResumeFileMeta(file.name, file.type, file.size);
+    if (!metaCheck.valid) {
+      return NextResponse.json({ error: metaCheck.error }, { status: 400 });
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const bytes = new Uint8Array(arrayBuffer);
-    const validation = validateResumeFileMeta(file.name, file.type, file.size, bytes);
+    const validation = validateResumeFileMeta(file.name, file.type, bytes.byteLength, bytes);
 
     if (!validation.valid) {
       return NextResponse.json({ error: validation.error }, { status: 400 });

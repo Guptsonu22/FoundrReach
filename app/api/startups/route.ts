@@ -15,6 +15,9 @@ import type { FounderRecord, StartupRecord } from "@/types";
 
 export async function GET(req: Request) {
   try {
+    const unauth = await requireAuthInLiveMode();
+    if (unauth) return unauth;
+
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim().toLowerCase() || "";
     const industry = searchParams.get("industry")?.trim().toLowerCase() || "";

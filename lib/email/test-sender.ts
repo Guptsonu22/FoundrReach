@@ -58,6 +58,10 @@ export function getEmailSafetyConfig(): EmailSafetyConfig {
   };
 }
 
+function stripHeaderBreaks(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 export async function executeSafeTestSend(
   input: SendTestEmailInput
 ): Promise<SendTestEmailResponse> {
@@ -128,7 +132,11 @@ export async function executeSafeTestSend(
     }
   }
 
-  if (!input.subject.trim() || !input.body.trim()) {
+  const cleanSubject = stripHeaderBreaks(input.subject);
+  const cleanFounderName = stripHeaderBreaks(input.founderName);
+  const cleanStartupName = stripHeaderBreaks(input.startupName);
+
+  if (!cleanSubject || !input.body.trim()) {
     return {
       ok: false,
       statusCode: 400,
@@ -155,13 +163,17 @@ export async function executeSafeTestSend(
       });
 
       const fromAddress =
-        process.env.SMTP_FROM?.trim() || process.env.SMTP_USER?.trim() || "no-reply@foundrreach.local";
+        stripHeaderBreaks(
+          process.env.SMTP_FROM?.trim() ||
+            process.env.SMTP_USER?.trim() ||
+            "no-reply@foundrreach.local"
+        );
 
       const info = await transporter.sendMail({
         from: fromAddress,
         to: configuredTestEmail,
-        subject: `[FoundrReach Test Send] ${input.subject.trim()}`,
-        text: `${input.body.trim()}\n\n---\nFoundrReach Safety Notice: Sent as a self-addressed test email for founder draft "${input.founderName} (${input.startupName})".`,
+        subject: `[FoundrReach Test Send] ${cleanSubject}`,
+        text: `${input.body.trim()}\n\n---\nFoundrReach Safety Notice: Sent as a self-addressed test email for founder draft "${cleanFounderName} (${cleanStartupName})".`,
       });
 
       return {
@@ -170,10 +182,10 @@ export async function executeSafeTestSend(
           id: createId("outbox"),
           draftId: input.draftId ?? null,
           founderId: input.founderId,
-          founderName: input.founderName,
-          startupName: input.startupName,
+          founderName: cleanFounderName,
+          startupName: cleanStartupName,
           to: configuredTestEmail,
-          subject: input.subject.trim(),
+          subject: cleanSubject,
           body: input.body.trim(),
           deliveryMode: "smtp",
           status: "Sent (Test SMTP)",
@@ -198,10 +210,10 @@ export async function executeSafeTestSend(
       id: createId("outbox"),
       draftId: input.draftId ?? null,
       founderId: input.founderId,
-      founderName: input.founderName,
-      startupName: input.startupName,
+      founderName: cleanFounderName,
+      startupName: cleanStartupName,
       to: recipient,
-      subject: input.subject.trim(),
+      subject: cleanSubject,
       body: input.body.trim(),
       deliveryMode: "simulated",
       status: "Simulated (Demo Outbox)",

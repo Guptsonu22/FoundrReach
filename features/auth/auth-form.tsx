@@ -19,6 +19,20 @@ import { Badge } from "@/components/ui/badge";
 import { DemoLaunchButton } from "@/features/auth/demo-launch-button";
 import { useToast } from "@/components/ui/toast";
 
+function sanitizeNextPath(raw: string | null): string {
+  if (!raw) return "/dashboard";
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    trimmed.includes("://")
+  ) {
+    return "/dashboard";
+  }
+  return trimmed;
+}
+
 export function AuthForm({
   mode,
   supabaseConfigured,
@@ -29,7 +43,7 @@ export function AuthForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const nextPath = sanitizeNextPath(searchParams.get("next"));
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -106,7 +120,7 @@ export function AuthForm({
             </div>
             <CardDescription>
               {supabaseConfigured
-                ? "Sign in with your Supabase account or use Demo Mode below."
+                ? "Sign in with your Supabase account."
                 : "Running in local Demo Mode without Supabase keys. Use any email or launch instant Demo Access."}
             </CardDescription>
           </CardHeader>
@@ -172,32 +186,36 @@ export function AuthForm({
               </Button>
             </form>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-slate-500">
-                  Instant Evaluation Access
-                </span>
-              </div>
-            </div>
+            {!supabaseConfigured && (
+              <>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-slate-200" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white px-2 text-slate-500">
+                      Instant Evaluation Access
+                    </span>
+                  </div>
+                </div>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-3">
-              <div className="flex items-start gap-2.5 text-xs text-blue-900">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
-                <span>
-                  Explore the full matching engine, resume parser, email studio,
-                  and Indian startup pool immediately without creating credentials.
-                </span>
-              </div>
-              <DemoLaunchButton
-                variant="outline"
-                className="w-full bg-white"
-                label="Continue in Demo Mode"
-                redirectTo={nextPath}
-              />
-            </div>
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-3">
+                  <div className="flex items-start gap-2.5 text-xs text-blue-900">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
+                    <span>
+                      Explore the full matching engine, resume parser, email studio,
+                      and Indian startup pool immediately without creating credentials.
+                    </span>
+                  </div>
+                  <DemoLaunchButton
+                    variant="outline"
+                    className="w-full bg-white"
+                    label="Continue in Demo Mode"
+                    redirectTo={nextPath}
+                  />
+                </div>
+              </>
+            )}
 
             <p className="text-center text-xs text-slate-600">
               {mode === "login" ? (

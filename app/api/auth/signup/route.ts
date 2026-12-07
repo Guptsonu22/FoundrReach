@@ -4,6 +4,7 @@ import { z } from "zod";
 import { DEMO_USER_ID } from "@/data";
 import {
   DEMO_SESSION_COOKIE,
+  getDemoCookieOptions,
   serializeDemoSessionCookie,
 } from "@/lib/auth/session";
 import {
@@ -79,12 +80,7 @@ export async function POST(req: Request) {
       },
       requiresEmailConfirmation: false,
     });
-    response.cookies.set(DEMO_SESSION_COOKIE, cookieVal, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    response.cookies.set(DEMO_SESSION_COOKIE, cookieVal, getDemoCookieOptions());
     return response;
   } catch {
     return NextResponse.json({ error: "Failed to create account" }, { status: 500 });
